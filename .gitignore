@@ -1,0 +1,141 @@
+
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+*.bak
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so    
+.Python
+build/
+dist/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.pyre/
+.pytype/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# =========================
+# Environment / secrets
+# =========================
+.env
+.env.*
+*.env
+*.local
+*.secret
+secrets.json
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+wandb/
+mlruns/
+lightning_logs/
+tensorboard/
+runs/
+
+# =========================
+# Deep Learning artifacts
+# =========================
+# Model checkpoints / weights
+checkpoints/
+ckpt/
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.h5
+*.hdf5
+*.onnx
+*.tflite
+*.pb
+saved_model/
+
+# Large data / generated files
+data/
+datasets/
+raw_data/
+processed_data/
+artifacts/
+outputs/
+predictions/
+results/
+reports/
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.joblib
+*.feather
+*.parquet
+
+# Images and media generated during training
+generated/
+samples/
+figures/
+
+# =========================
+# Package managers / lock files (optional)
+# Keep one lockfile if you intentionally track it.
+# =========================
+# poetry.lock
+# Pipfile.lock
+
+# =========================
+# Misc
+# =========================
+*.sqlite3
+*.db
+*.pid
+*.seed
+*.out

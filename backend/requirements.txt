@@ -1,0 +1,9 @@
+# Core API dependencies — works on Python 3.12
+fastapi>=0.100.0
+uvicorn[standard]>=0.20.0
+pydantic>=2.0.0
+rdkit
+numpy
+pandas
+scikit-learn
+matplotlib

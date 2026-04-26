@@ -1,0 +1,517 @@
+Rough implementation plan:
+
+# Complete Implementation Plan: GNN for Molecular Property Prediction
+
+---
+
+## Project Overview
+
+A full-stack application where users input a molecule (SMILES string or draw it), and a trained GNN predicts molecular properties (solubility, toxicity, blood-brain barrier permeability). The UI visualizes the molecule as a graph, shows predictions with confidence, and highlights important substructures.
+
+---
+
+## Directory Structure
+
+```
+molecular-gnn/
+├── backend/
+│   ├── data/
+│   │   └── download_datasets.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── gcn.py
+│   │   ├── gat.py
+│   │   ├── mpnn.py
+│   │   └── proposed_gnn.py          # Your novel architecture
+│   ├── utils/
+│   │   ├── mol_to_graph.py          # RDKit → PyG graph
+│   │   ├── dataset.py
+│   │   ├── train.py
+│   │   ├── evaluate.py
+│   │   └── explainer.py             # GNNExplainer / attention weights
+│   ├── checkpoints/                 # Saved model weights
+│   ├── api.py                       # FastAPI server
+│   ├── train_all.py                 # Master training script
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── MoleculeInput.tsx
+│   │   │   ├── MoleculeGraph.tsx    # D3 force-directed graph
+│   │   │   ├── PropertyCard.tsx
+│   │   │   ├── AttentionOverlay.tsx
+│   │   │   ├── ModelSelector.tsx
+│   │   │   ├── ConfidenceBar.tsx
+│   │   │   └── ExampleMolecules.tsx
+│   │   ├── pages/
+│   │   │   ├── Home.tsx
+│   │   │   ├── Predict.tsx
+│   │   │   └── About.tsx
+│   │   ├── hooks/
+│   │   │   ├── usePrediction.ts
+│   │   │   └── useMoleculeGraph.ts
+│   │   ├── types/
+│   │   │   └── molecule.ts
+│   │   ├── api/
+│   │   │   └── client.ts
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── index.css
+│   ├── index.html
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   └── package.json
+└── README.md
+```
+
+---
+
+## Backend — Python / ML
+
+### requirements.txt
+
+```
+torch==2.2.0
+torch-geometric==2.5.0
+torch-scatter torch-sparse torch-cluster torch-spline-conv  # PyG extras
+rdkit==2023.9.5
+deepchem==2.7.2
+fastapi==0.110.0
+uvicorn==0.29.0
+pydantic==2.6.0
+numpy pandas scikit-learn
+matplotlib
+wandb
+```
+
+---
+
+### utils/mol_to_graph.py
+
+Convert a SMILES string to a `torch_geometric.data.Data` object.
+
+**Node features per atom (9-dimensional vector):**
+- Atomic number (one-hot, top 44 elements + "other")
+- Degree (one-hot, 0–10)
+- Formal charge (integer)
+- Number of hydrogens (one-hot, 0–4)
+- Is in ring (binary)
+- Is aromatic (binary)
+- Hybridization (one-hot: SP, SP2, SP3, SP3D, SP3D2)
+- Chirality (one-hot: R, S, unspecified)
+
+**Edge features per bond (4-dimensional vector):**
+- Bond type (one-hot: single, double, triple, aromatic)
+- Is conjugated (binary)
+- Is in ring (binary)
+- Stereo (one-hot: none, any, Z, E)
+
+The function `smiles_to_graph(smiles: str) -> Data` should:
+1. Parse SMILES with `Chem.MolFromSmiles(smiles)`
+2. Add hydrogens implicitly (do not use `AddHs` for the base case)
+3. Build atom feature matrix `x` (shape: `[num_atoms, node_feat_dim]`)
+4. Build edge index as COO format (both directions, so `[2, 2*num_bonds]`)
+5. Build edge attribute matrix `edge_attr` (shape: `[2*num_bonds, edge_feat_dim]`)
+6. Return `Data(x=x, edge_index=edge_index, edge_attr=edge_attr, smiles=smiles)`
+
+Also expose `get_atom_positions(mol)` using `AllChem.EmbedMolecule` for optional 3D coordinates.
+
+---
+
+### models/proposed_gnn.py — The Novel Architecture
+
+The proposed model is called **EdgeAwareAttentiveGNN** and differs from baselines in two ways:
+
+1. **Edge-conditioned message passing:** Each message is modulated by the edge feature vector through a learned linear transformation, so bond type information flows into node updates (not just node features).
+
+2. **Hierarchical readout:** After the final GNN layer, apply both global mean pooling and a learned attention-weighted pooling. Concatenate both to form the graph-level representation. This captures both average structural patterns and the most task-relevant atoms simultaneously.
+
+**Architecture:**
+
+```
+Input: node features x, edge_index, edge_attr, batch
+
+Layer 1: EdgeConv(node_dim=128)
+  - For each edge (i,j): message = MLP([x_i || x_j || edge_attr_ij])
+  - Aggregation: sum over neighbors
+  - Update: x_i = LayerNorm(x_i + Linear(aggregated_message))
+  - Dropout: 0.1
+
+Layer 2: Same as Layer 1 (hidden_dim=128)
+
+Layer 3: Same as Layer 1 with attention gate
+  - Attention weight: alpha_ij = sigmoid(Linear([x_i || edge_attr_ij]))
+  - Weighted aggregation
+
+Readout:
+  - global_mean = global_mean_pool(x, batch)         # [B, 128]
+  - att_scores = sigmoid(Linear(x))                   # [N, 1]
+  - global_att = scatter(att_scores * x, batch, reduce='sum') / scatter(att_scores, batch)  # [B, 128]
+  - graph_repr = concat([global_mean, global_att])    # [B, 256]
+
+Prediction head:
+  - Linear(256 → 128) → ReLU → Dropout(0.2) → Linear(128 → num_tasks)
+```
+
+For regression tasks: MSE loss. For classification: BCE with logits.
+
+---
+
+### models/gcn.py, gat.py, mpnn.py — Baselines
+
+Implement using standard PyG layers:
+- **GCN:** `GCNConv` layers, global mean pooling, MLP head
+- **GAT:** `GATConv` (4 heads), global mean pooling, MLP head
+- **MPNN:** `NNConv` with edge MLP, set2set readout, MLP head
+
+All baselines share the same interface: `forward(data) -> logits/predictions`.
+
+---
+
+### utils/dataset.py
+
+A `MoleculeDataset` class that:
+- Accepts dataset name: `"esol"`, `"bbbp"`, `"tox21"`, `"hiv"`
+- Loads via DeepChem's `dc.molnet` loaders
+- Converts every molecule to a PyG `Data` object using `smiles_to_graph`
+- Caches processed graphs to disk
+- Returns train/val/test splits as `DataLoader` objects with batch size 32
+
+---
+
+### utils/train.py
+
+Standard PyTorch training loop:
+- Adam optimizer, lr=1e-3, weight decay=1e-5
+- ReduceLROnPlateau scheduler (patience=10)
+- Early stopping (patience=20)
+- Logs train/val loss and ROC-AUC (classification) or RMSE (regression) per epoch
+- Saves best checkpoint to `checkpoints/{model}_{dataset}.pt`
+
+---
+
+### utils/evaluate.py
+
+Loads a checkpoint and computes:
+- For regression: RMSE, MAE, R²
+- For classification: ROC-AUC, accuracy, F1
+- Per-task metrics for multi-task datasets (Tox21)
+- Prints a comparison table across all models
+
+---
+
+### utils/explainer.py
+
+Implements two explanation methods:
+
+1. **Attention-based:** For GAT and the proposed model, extract attention weights from the last layer. Map `alpha_ij` back to atoms. For each atom, compute its mean incoming attention weight. Return as `atom_importance: list[float]` (length = num_atoms).
+
+2. **GNNExplainer:** Use `torch_geometric.explain.GNNExplainer` with 200 optimization epochs. Returns `edge_mask` and `node_mask` as feature importance vectors. Normalize to [0, 1].
+
+Both methods return a JSON-serializable dict: `{"atom_importance": [...], "bond_importance": [...]}`.
+
+---
+
+### api.py — FastAPI Server
+
+**Endpoints:**
+
+`POST /predict`
+- Request body: `{ "smiles": "CCO", "model": "proposed", "dataset": "esol" }`
+- Validates SMILES with RDKit (returns 400 if invalid)
+- Converts to graph, loads checkpoint, runs inference
+- Returns: `{ "predictions": {...}, "atom_importance": [...], "bond_importance": [...], "graph": { "nodes": [...], "edges": [...] } }`
+
+`GET /models` → list of available model/dataset checkpoint pairs
+
+`GET /examples` → list of 10 example molecules with known properties (caffeine, aspirin, benzene, ethanol, etc.) including their SMILES and known experimental values
+
+`POST /validate-smiles`
+- Request: `{ "smiles": "..." }`
+- Returns: `{ "valid": true/false, "canonical_smiles": "...", "mol_formula": "...", "mol_weight": ... }`
+
+CORS enabled for localhost:5173. Runs on port 8000.
+
+---
+
+## Frontend — Vite + React TSX
+
+### package.json dependencies
+
+```json
+{
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-router-dom": "^6.23.0",
+    "d3": "^7.9.0",
+    "axios": "^1.7.0",
+    "framer-motion": "^11.2.0",
+    "lucide-react": "^0.383.0",
+    "tailwindcss": "^3.4.0",
+    "clsx": "^2.1.0"
+  },
+  "devDependencies": {
+    "@types/d3": "^7.4.0",
+    "@types/react": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.4.0",
+    "vite": "^5.2.0"
+  }
+}
+```
+
+---
+
+### types/molecule.ts
+
+```typescript
+export interface PredictionRequest {
+  smiles: string;
+  model: 'proposed' | 'gcn' | 'gat' | 'mpnn';
+  dataset: 'esol' | 'bbbp' | 'tox21' | 'hiv';
+}
+
+export interface GraphNode {
+  id: number;
+  element: string;
+  atomicNumber: number;
+  isAromatic: boolean;
+  importance: number;        // 0–1, from explainer
+  x?: number; y?: number;   // D3 positions
+}
+
+export interface GraphEdge {
+  source: number;
+  target: number;
+  bondType: 'single' | 'double' | 'triple' | 'aromatic';
+  importance: number;
+}
+
+export interface MoleculeGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface Prediction {
+  taskName: string;
+  value: number;
+  unit?: string;
+  confidence?: number;
+}
+
+export interface PredictionResponse {
+  predictions: Prediction[];
+  graph: MoleculeGraph;
+  molFormula: string;
+  molWeight: number;
+  canonicalSmiles: string;
+}
+```
+
+---
+
+### components/MoleculeGraph.tsx
+
+D3 force-directed graph rendered on an SVG canvas. Implementation details:
+
+- **Canvas size:** 500×400px, responsive
+- **Node rendering:** SVG `<circle>` elements. Radius = 18px. Fill color by element (C=gray, O=red, N=blue, S=yellow, F/Cl/Br/I=green shades). Stroke width encodes `importance` (1px → 6px mapped linearly).
+- **Node labels:** Element symbol centered in circle. Atom index as subscript below.
+- **Edge rendering:** SVG `<line>` elements. Single bond = 1 line, double = 2 parallel lines (offset ±3px perpendicular), triple = 3 lines, aromatic = dashed single line. Stroke opacity encodes bond `importance`.
+- **Importance heatmap mode:** A toggle switches from element-color fill to a yellow-orange-red heatmap mapped to `importance`. This visualizes the GNNExplainer output.
+- **Interaction:** Nodes are draggable (standard D3 drag). Hover shows a tooltip with element, formal charge, ring membership, aromaticity.
+- **D3 force simulation:** `forceLink` (distance=60), `forceManyBody` (strength=-200), `forceCenter`, `forceCollide` (radius=25).
+- **Animation:** On new molecule load, nodes fade in with staggered delay via framer-motion wrapping the SVG.
+
+The component takes `graph: MoleculeGraph` and `highlightMode: 'element' | 'importance'` as props.
+
+---
+
+### components/PropertyCard.tsx
+
+A card component for each predicted property. Shows:
+- Property name and value with unit
+- A horizontal bar showing value relative to known range (e.g., logS for ESOL ranges −11 to +2)
+- Color coding: green (favorable), yellow (borderline), red (unfavorable) based on drug-likeness thresholds
+- Tooltip with explanation of what the property means
+
+---
+
+### components/ConfidenceBar.tsx
+
+A thin animated bar (framer-motion width transition) showing model confidence 0–100%. Color: blue→green for high confidence. Only shown when the model returns uncertainty estimates.
+
+---
+
+### components/MoleculeInput.tsx
+
+A controlled input component with:
+- A large text field for SMILES input with monospace font
+- Real-time SMILES validation (debounced 500ms, calls `POST /validate-smiles`)
+- Green checkmark / red X indicator inline
+- Displays canonical SMILES and molecular formula below when valid
+- A "Randomize" button that picks from the example molecules endpoint
+- A "Clear" button
+- On Enter or "Predict" button click, fires `onSubmit(smiles)`
+
+---
+
+### components/ModelSelector.tsx
+
+A row of toggle buttons for selecting:
+- **Model:** Proposed (default), GCN, GAT, MPNN — labeled with brief descriptions
+- **Dataset/Task:** ESOL (solubility), BBBP (BBB permeability), Tox21 (toxicity), HIV
+
+When model or dataset changes, if there's a current SMILES loaded, auto-re-runs prediction.
+
+---
+
+### components/ExampleMolecules.tsx
+
+A horizontal scrollable row of 10 pill-shaped clickable buttons (molecule name + formula). Clicking populates the SMILES input. Molecules: Caffeine, Aspirin, Paracetamol, Ibuprofen, Dopamine, Serotonin, Benzene, Ethanol, Penicillin G, Morphine.
+
+---
+
+### pages/Predict.tsx
+
+Main page layout (two-column on desktop, single-column on mobile):
+
+**Left column:**
+- `MoleculeInput`
+- `ExampleMolecules`
+- `ModelSelector`
+
+**Right column:**
+- `MoleculeGraph` (full width, 500px tall)
+- Toggle: "Element Colors" / "Importance Heatmap"
+- Row of `PropertyCard` components
+- Collapsed section: "Raw Model Output" with JSON viewer
+
+**Loading state:** Skeleton loaders for graph and property cards while API is in-flight. Spinner on the Predict button.
+
+**Error state:** Red toast notification at top for invalid SMILES or API error with message.
+
+---
+
+### pages/Home.tsx
+
+A landing page with:
+- Hero section: title, subtitle explaining the project
+- Three feature cards: "Graph Neural Network", "Explainability", "Multi-task"
+- A small static demo showing caffeine's graph and predicted solubility (hardcoded, no API call)
+- "Try It" button navigating to `/predict`
+
+---
+
+### pages/About.tsx
+
+Markdown-rendered page (using a simple custom renderer) explaining:
+- The GNN architecture (a static diagram as an SVG illustration)
+- The datasets used
+- Performance comparison table (hardcoded results from evaluation)
+- Links to relevant papers
+
+---
+
+### hooks/usePrediction.ts
+
+```typescript
+// State: { status: 'idle' | 'loading' | 'success' | 'error', data, error }
+// Exposes: predict(req: PredictionRequest) → void
+// Internally: axios.post('/predict'), updates state
+// Cancels in-flight request if new one fires (AbortController)
+```
+
+---
+
+### hooks/useMoleculeGraph.ts
+
+```typescript
+// Takes graph data from API response
+// Runs D3 force simulation
+// Exposes: { nodes, edges, svgRef, dragHandlers }
+// Re-runs simulation when graph changes
+// Memoized node/edge positions
+```
+
+---
+
+### api/client.ts
+
+Axios instance with `baseURL: 'http://localhost:8000'`. Typed wrapper functions:
+- `predictMolecule(req) → Promise<PredictionResponse>`
+- `validateSmiles(smiles) → Promise<ValidationResponse>`
+- `getExamples() → Promise<ExampleMolecule[]>`
+- `getModels() → Promise<ModelInfo[]>`
+
+---
+
+### vite.config.ts
+
+```typescript
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': { target: 'http://localhost:8000', rewrite: (p) => p.replace(/^\/api/, '') }
+    }
+  }
+})
+```
+
+---
+
+### Tailwind + Styling
+
+Configure Tailwind with a custom theme:
+- Primary color: indigo-600
+- Background: slate-950 (dark mode by default)
+- Card background: slate-900 with slate-800 border
+- Monospace font for SMILES: `font-mono`
+- Atom element colors as CSS variables: `--atom-C`, `--atom-O`, `--atom-N` etc.
+
+Global CSS adds a subtle grid background pattern on the hero section and smooth scrolling.
+
+---
+
+## Training Plan
+
+Run `train_all.py` which trains all 4 models on all 4 datasets sequentially:
+
+- **ESOL:** Regression. Scaffold split. Metric: RMSE. Expected proposed model RMSE ≈ 0.58 log mol/L.
+- **BBBP:** Binary classification. Scaffold split. Metric: ROC-AUC. Expected ≈ 0.91.
+- **Tox21:** Multi-task classification (12 targets). Metric: mean ROC-AUC. Expected ≈ 0.80.
+- **HIV:** Binary classification. Metric: ROC-AUC. Expected ≈ 0.78.
+
+Scaffold split is used (not random) because it tests true generalization to new chemical scaffolds, which is the realistic drug discovery scenario.
+
+Total training time on a T4 GPU (Colab): approximately 2–3 hours for all models and datasets.
+
+---
+
+## Integration Flow
+
+1. User enters SMILES on frontend → debounced validate call → green check appears
+2. User clicks Predict → `POST /predict` with chosen model/dataset
+3. FastAPI loads the appropriate checkpoint, runs inference + explainer
+4. Returns predictions + graph JSON with importance scores
+5. Frontend renders D3 graph with importance weights, property cards animate in
+6. User toggles "Importance Heatmap" → atoms and bonds recolor by importance without re-fetching
+
+---
+
+## README.md
+
+Should contain:
+- Project description and screenshots
+- Installation: `pip install -r requirements.txt`, `npm install`
+- Training: `python backend/train_all.py --dataset esol --model proposed`
+- Running: `uvicorn backend.api:app --reload` + `npm run dev`
+- Architecture diagram (text art or embedded SVG)
+- Results table comparing all models
+- Citation list for key papers (AttentiveFP, GNNExplainer, MoleculeNet benchmark)

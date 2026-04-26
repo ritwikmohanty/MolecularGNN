@@ -1,0 +1,110 @@
+Graph Neural Networks for Molecular Property Prediction in Drug Discovery
+
+Interdisciplinary appeal, strong at journals and AI+science venues
+Datasets: MoleculeNet, ZINC, QM9
+[5:44 pm, 15/03/2026] vedant Valunj: # GNNs for Molecular Property Prediction in Drug Discovery
+
+## Core Idea
+Molecules are naturally represented as *graphs* — atoms are nodes, bonds are edges. Traditional ML methods use fixed "fingerprints" (hand-crafted features), but GNNs can learn molecular representations directly from structure, capturing complex chemical patterns automatically.
+
+---
+
+## Problem Statement
+> "Can we build a more accurate, generalizable, and interpretable GNN architecture that predicts molecular properties (toxicity, solubility, binding affinity) with limited labeled data, outperforming existing fingerprint-based and graph-based baselines?"
+
+---
+
+## Why It's a Strong Research Topic
+- *High impact* — directly accelerates drug discovery pipelines
+- *Active area* — but still has open problems (generalization, interpretability, 3D structure)
+- *Good compute budget* — molecules are small graphs, trainable on Colab
+- *Interdisciplinary* — attractive to AI, chemistry, and biomedical journals/venues
+- *Novelty opportunities* — many angles to contribute (see below)
+
+---
+
+## Possible Research Angles (Pick One)
+
+| Angle | Research Question | Novelty |
+|---|---|---|
+| *3D-aware GNNs* | Can incorporating 3D atomic coordinates improve property prediction? | Use geometric/equivariant GNNs (e.g., SchNet, DimeNet++) |
+| *Few-shot learning* | Can we predict properties with very few labeled molecules? | Meta-learning + GNNs (MAML, ProtoNet) |
+| *Interpretability* | Which substructures drive a predicted property? | Attention-based or GNNExplainer methods |
+| *Multi-task learning* | Can jointly predicting multiple properties improve accuracy? | Shared GNN backbone with task-specific heads |
+| *Uncertainty quantification* | How confident is the model in its predictions? | Bayesian GNNs or conformal prediction |
+
+---
+
+## Recommended Methodology
+
+
+Raw Molecule (SMILES string)
+        ↓
+Graph Construction (RDKit)
+  - Nodes: atoms + features (atomic number, charge, hybridization)
+  - Edges: bonds + features (bond type, ring membership)
+        ↓
+GNN Encoder (your contribution here)
+  - Baseline: GCN / GAT / GraphSAGE
+  - Proposed: Improved architecture (e.g., edge-aware, 3D, hierarchical)
+        ↓
+Graph-level Readout (sum / mean / attention pooling)
+        ↓
+Prediction Head (regression or classification)
+        ↓
+Output: Property value (e.g., solubility, IC50, toxicity)
+
+
+---
+
+## Datasets
+
+| Dataset | Task | # Molecules |
+|---|---|---|
+| *ESOL* | Solubility prediction | ~1,100 |
+| *BBBP* | Blood-brain barrier permeability | ~2,000 |
+| *Tox21* | Toxicity (12 targets) | ~8,000 |
+| *HIV* | HIV replication inhibition | ~41,000 |
+| *ZINC* | Virtual screening / pre-training | ~250,000 |
+| *QM9* | Quantum chemical properties | ~134,000 |
+
+All available via *MoleculeNet* benchmark or the torch_geometric.datasets module.
+
+---
+
+## Baseline Models to Compare Against
+
+- *Traditional ML:* Random Forest + Morgan Fingerprints
+- *GNN baselines:* GCN, GAT, MPNN, AttentiveFP
+- *Strong recent models:* GROVER, MolBERT, GraphMVP (pre-trained)
+
+---
+
+## Tech Stack
+
+
+Python
+├── RDKit          # Molecule parsing & graph construction
+├── PyTorch Geometric (PyG)  # GNN implementation
+├── DeepChem       # Datasets + baselines
+├── Weights & Biases  # Experiment tracking
+└── Matplotlib / py3Dmol  # Visualization
+
+
+---
+
+## Suggested Paper Structure
+
+1. *Introduction* — Drug discovery bottleneck, role of ML
+2. *Related Work* — Fingerprint methods → early GNNs → pre-trained models
+3. *Proposed Method* — Your GNN architecture with clear novelty
+4. *Experiments* — MoleculeNet benchmarks, ablation studies
+5. *Interpretability Analysis* — Visualize important substructures
+6. *Conclusion & Future Work*
+
+---
+
+## Target Venues
+- *Conferences:* NeurIPS, ICLR, ICML (ML track), AAAI
+- *Workshops:* NeurIPS ML4Molecules, ICLR AI4Science
+- *Journals:* Journal of Chemical Information and Modeling, Briefings in Bioinformatics

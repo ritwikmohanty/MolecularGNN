@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "Bash(pip show *)",
+      "Bash(pip install *)",
+      "Bash(python -c ' *)",
+      "Bash(uvicorn api:app --port 8000 --reload)",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(curl -s -X POST http://localhost:8000/validate-smiles -H \"Content-Type: application/json\" -d \"{\\\\\"smiles\\\\\":\\\\\"Cn1cnc2c1c\\(=O\\)n\\(C\\)c\\(=O\\)n2C\\\\\"}\")",
+      "Bash(curl -s -X POST http://localhost:8000/predict -H \"Content-Type: application/json\" -d \"{\\\\\"smiles\\\\\":\\\\\"CCO\\\\\",\\\\\"model\\\\\":\\\\\"proposed\\\\\",\\\\\"dataset\\\\\":\\\\\"esol\\\\\"}\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('predictions:', d['predictions'][:1]\\); print\\('nodes:', len\\(d['graph']['nodes']\\)\\); print\\('isMock:', d['isMock']\\)\")",
+      "Bash(curl -s -X POST http://localhost:8000/validate-smiles -H \"Content-Type: application/json\" -d \"{\\\\\"smiles\\\\\":\\\\\"CCO\\\\\"}\")",
+      "Bash(taskkill /F /IM python.exe)",
+      "Bash(curl -sv -X POST http://localhost:8000/validate-smiles -H \"Content-Type: application/json\" -d \"{\\\\\"smiles\\\\\":\\\\\"CCO\\\\\"}\")",
+      "Bash(curl -s -X POST http://localhost:8000/predict -H \"Content-Type: application/json\" -d \"{\\\\\"smiles\\\\\":\\\\\"Cn1cnc2c1c\\(=O\\)n\\(C\\)c\\(=O\\)n2C\\\\\",\\\\\"model\\\\\":\\\\\"proposed\\\\\",\\\\\"dataset\\\\\":\\\\\"esol\\\\\"}\")"
+    ]
+  }
+}

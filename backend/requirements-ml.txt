@@ -1,0 +1,15 @@
+# ML / training dependencies
+# Step 1 — Install PyTorch (choose one):
+#   CPU-only:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   CUDA 12.1: pip install torch --index-url https://download.pytorch.org/whl/cu121
+#
+# Step 2 — Install PyTorch Geometric:
+#   pip install torch-geometric
+#
+# Step 3 - Install DeepChem for MoleculeNet dataset loading:
+#   pip install --upgrade --pre deepchem   # Python 3.12 needs a recent pre-release
+#
+# Or install everything at once (CPU):
+torch
+torch-geometric
+deepchem>=2.8.1.dev0
