@@ -1,185 +1,175 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Brain, Microscope, Layers, ArrowRight, } from 'lucide-react';
-import { MoleculeGraphView } from '../components/MoleculeGraph';
-import { PropertyCard } from '../components/PropertyCard';
+import { Code } from 'lucide-react';
 
-const CAFFEINE_GRAPH = {
-  nodes: [
-    { id: 0, element: 'C', atomicNumber: 6, isAromatic: true, isInRing: true, formalCharge: 0, importance: 0.45 },
-    { id: 1, element: 'N', atomicNumber: 7, isAromatic: true, isInRing: true, formalCharge: 0, importance: 0.72 },
-    { id: 2, element: 'C', atomicNumber: 6, isAromatic: true, isInRing: true, formalCharge: 0, importance: 0.35 },
-    { id: 3, element: 'N', atomicNumber: 7, isAromatic: true, isInRing: true, formalCharge: 0, importance: 0.68 },
-    { id: 4, element: 'C', atomicNumber: 6, isAromatic: true, isInRing: true, formalCharge: 0, importance: 0.42 },
-    { id: 5, element: 'C', atomicNumber: 6, isAromatic: false, isInRing: true, formalCharge: 0, importance: 0.28 },
-    { id: 6, element: 'O', atomicNumber: 8, isAromatic: false, isInRing: false, formalCharge: 0, importance: 0.82 },
-    { id: 7, element: 'N', atomicNumber: 7, isAromatic: false, isInRing: true, formalCharge: 0, importance: 0.61 },
-    { id: 8, element: 'C', atomicNumber: 6, isAromatic: false, isInRing: true, formalCharge: 0, importance: 0.38 },
-    { id: 9, element: 'O', atomicNumber: 8, isAromatic: false, isInRing: false, formalCharge: 0, importance: 0.79 },
-    { id: 10, element: 'N', atomicNumber: 7, isAromatic: false, isInRing: true, formalCharge: 0, importance: 0.55 },
-    { id: 11, element: 'C', atomicNumber: 6, isAromatic: false, isInRing: false, formalCharge: 0, importance: 0.15 },
-    { id: 12, element: 'C', atomicNumber: 6, isAromatic: false, isInRing: false, formalCharge: 0, importance: 0.12 },
-    { id: 13, element: 'C', atomicNumber: 6, isAromatic: false, isInRing: false, formalCharge: 0, importance: 0.18 },
-  ],
-  edges: [
-    { source: 0, target: 1, bondType: 'aromatic' as const, importance: 0.55 },
-    { source: 1, target: 2, bondType: 'aromatic' as const, importance: 0.60 },
-    { source: 2, target: 3, bondType: 'aromatic' as const, importance: 0.58 },
-    { source: 3, target: 4, bondType: 'aromatic' as const, importance: 0.52 },
-    { source: 4, target: 0, bondType: 'aromatic' as const, importance: 0.48 },
-    { source: 4, target: 5, bondType: 'single' as const, importance: 0.35 },
-    { source: 5, target: 6, bondType: 'double' as const, importance: 0.75 },
-    { source: 5, target: 7, bondType: 'single' as const, importance: 0.42 },
-    { source: 7, target: 8, bondType: 'single' as const, importance: 0.38 },
-    { source: 8, target: 9, bondType: 'double' as const, importance: 0.71 },
-    { source: 8, target: 10, bondType: 'single' as const, importance: 0.44 },
-    { source: 10, target: 3, bondType: 'single' as const, importance: 0.50 },
-    { source: 1, target: 11, bondType: 'single' as const, importance: 0.20 },
-    { source: 7, target: 12, bondType: 'single' as const, importance: 0.18 },
-    { source: 10, target: 13, bondType: 'single' as const, importance: 0.15 },
-  ],
-};
+const GithubIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.2c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+    <path d="M9 18c-4.51 2-5-2-7-2" />
+  </svg>
+);
 
-const DEMO_PREDICTION = {
-  taskName: 'log_solubility',
-  value: -1.74,
-  unit: 'log mol/L',
-  confidence: 0.87,
-};
+const TwitterIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
+  </svg>
+);
 
-const features = [
-  {
-    icon: <Brain className="w-6 h-6 text-indigo-400" />,
-    title: 'Graph Neural Network',
-    desc: 'Our EdgeAwareAttentiveGNN processes molecules as graphs — atoms as nodes, bonds as edges — learning molecular representations directly from structure.',
-  },
-  {
-    icon: <Microscope className="w-6 h-6 text-emerald-400" />,
-    title: 'Explainability',
-    desc: 'GNNExplainer and attention weights identify which atoms and bonds drive each prediction, making model decisions transparent and interpretable.',
-  },
-  {
-    icon: <Layers className="w-6 h-6 text-cyan-400" />,
-    title: 'Multi-task Learning',
-    desc: 'A single GNN backbone simultaneously predicts solubility, BBB permeability, toxicity across 12 assays, and HIV inhibition.',
-  },
-];
+const LinkedinIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+    <rect x="2" y="9" width="4" height="12" />
+    <circle cx="4" cy="4" r="2" />
+  </svg>
+);
 
 export const Home: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-slate-950">
-      {/* Hero */}
-      <section className="hero-grid relative px-4 py-24 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/20 to-transparent pointer-events-none" />
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="relative max-w-3xl mx-auto"
-        >
-          <div className="inline-flex items-center gap-2 bg-indigo-950/60 border border-indigo-800/50 rounded-full px-4 py-1.5 text-xs text-indigo-300 mb-6">
-            <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse" />
-            Deep Learning · Drug Discovery · GNNs
-          </div>
-          <h1 className="text-5xl sm:text-6xl font-extrabold text-white leading-tight mb-5">
-            Predict Molecular{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">
-              Properties
-            </span>{' '}
-            with GNNs
-          </h1>
-          <p className="text-lg text-slate-400 mb-8 max-w-2xl mx-auto">
-            Graph Neural Networks treat molecules as graphs to predict toxicity, solubility, and
-            drug-likeness — directly from chemical structure, no hand-crafted features needed.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              to="/predict"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium transition"
-            >
-              Try It Live
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/about"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-medium transition"
-            >
-              Architecture & Results
-            </Link>
-          </div>
-        </motion.div>
-      </section>
+ return (
+ <div className="min-h-screen bg-[#000000] text-slate-200 font-sans selection:bg-indigo-500/30">
+ {/* Top Navbar */}
+ <header className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#000000] text-sm">
+ <div className="flex items-center gap-2 text-white font-bold tracking-tight text-lg">
+ <Code className="w-5 h-5 text-indigo-500" /> MolecularGNN
+ </div>
+ 
+ <nav className="hidden md:flex items-center gap-6 text-slate-400 font-medium">
+ <Link to="/about" className="hover:text-white transition-colors">Research</Link>
+ <a href="#" className="hover:text-white transition-colors">Pricing</a>
+ <Link to="/about" className="hover:text-white transition-colors">Docs</Link>
+ <a href="#" className="hover:text-white transition-colors">Blog</a>
+ <a href="#" className="hover:text-white transition-colors flex items-center gap-1">Consumer <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg></a>
+ </nav>
 
-      {/* Feature cards */}
-      <section className="px-4 py-16 max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {features.map((f, i) => (
-            <motion.div
-              key={f.title}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 + i * 0.1 }}
-              className="bg-slate-900 border border-slate-800 rounded-2xl p-6"
-            >
-              <div className="mb-3">{f.icon}</div>
-              <h3 className="text-lg font-semibold text-white mb-2">{f.title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
+ <div className="flex items-center gap-4">
+ <div className="hidden lg:flex items-center gap-4 text-slate-400 text-xs font-mono">
+ <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><GithubIcon className="w-4 h-4"/> 17K</a>
+ <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><TwitterIcon className="w-4 h-4"/> 22K</a>
+ <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><LinkedinIcon className="w-4 h-4"/> 5K</a>
+ </div>
+ <button className="px-4 py-1.5 border border-slate-700 bg-black text-white hover:bg-slate-900 transition-colors text-sm font-medium flex items-center gap-2">
+ Login <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+ </button>
+ </div>
+ </header>
 
-      {/* Demo section */}
-      <section className="px-4 py-12 max-w-5xl mx-auto">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-          <h2 className="text-xl font-bold text-white mb-1">Live Demo: Caffeine</h2>
-          <p className="text-slate-400 text-sm mb-6">
-            Caffeine (C₈H₁₀N₄O₂) visualized as a molecular graph with importance heatmap. The
-            two carbonyl oxygens (red) have the highest importance for solubility prediction.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <MoleculeGraphView
-              graph={CAFFEINE_GRAPH}
-              highlightMode="importance"
-              width={440}
-              height={320}
-            />
-            <div className="space-y-4">
-              <PropertyCard prediction={DEMO_PREDICTION} index={0} />
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-400 space-y-2">
-                <div className="flex justify-between">
-                  <span>Molecule</span>
-                  <span className="text-slate-200 font-medium">Caffeine</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Formula</span>
-                  <span className="font-mono text-slate-200">C₈H₁₀N₄O₂</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>MW</span>
-                  <span className="text-slate-200">194.19 g/mol</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Model</span>
-                  <span className="text-indigo-400">EdgeAwareAttentiveGNN</span>
-                </div>
-              </div>
-              <Link
-                to="/predict"
-                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition"
-              >
-                Try with your own molecule
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+ {/* Main Container - max width and bordered */}
+ <main className="max-w-7xl mx-auto border-x border-slate-800 min-h-screen">
+ 
+ {/* Hero Section */}
+ <section className="border-b border-slate-800">
+ <div className="flex justify-between items-center px-6 py-3 border-b border-slate-800 font-mono text-[10px] text-slate-500 uppercase tracking-widest">
+ <span>What we do</span>
+ <span>[ 1/8 ]</span>
+ </div>
+ 
+ <div className="py-32 px-6 flex flex-col items-center justify-center text-center">
+ <h1 className="text-4xl md:text-6xl lg:text-7xl font-semibold tracking-tight text-white mb-6">
+ Bring your molecules. <span className="text-indigo-500">We build understanding.</span>
+ <br />
+ Your pipeline just knows.
+ </h1>
+ <p className="text-slate-400 text-lg md:text-xl font-light">
+ Representation infrastructure for Drug Discovery. One architecture, every capability.
+ </p>
+ </div>
+ </section>
 
-      <footer className="px-4 py-8 text-center text-slate-600 text-sm border-t border-slate-900">
-        GNN for Molecular Property Prediction · Deep Learning Mini Project
-      </footer>
-    </div>
-  );
+ {/* Split Section */}
+ <section className="grid grid-cols-1 lg:grid-cols-2 border-b border-slate-800">
+ 
+ {/* Left Column */}
+ <div className="border-r border-slate-800 p-8 lg:p-12 flex flex-col">
+ <div className="font-mono text-[10px] text-indigo-400 uppercase tracking-widest mb-8">
+ For Developers & Teams
+ </div>
+ 
+ <h2 className="text-3xl font-semibold text-white mb-6">
+ The MolecularGNN API
+ </h2>
+ 
+ <p className="text-slate-400 text-[15px] leading-relaxed mb-12">
+ We have built the state of the art in molecular property prediction. Whether you need 
+ toxicity, solubility, or custom assay extraction, it's all built in. One API, every capability.
+ </p>
+ 
+ <div className="grid grid-cols-3 gap-6 mb-12">
+ <div>
+ <div className="text-2xl font-bold text-white mb-1">&lt;1ms</div>
+ <div className="text-xs text-slate-500">Always fast. Always.</div>
+ </div>
+ <div>
+ <div className="text-2xl font-bold text-white mb-1">10M+</div>
+ <div className="text-xs text-slate-500">Molecules. We scale.</div>
+ </div>
+ <div>
+ <div className="text-2xl font-bold text-white mb-1">#1</div>
+ <div className="text-xs text-slate-500">Quality across metrics.</div>
+ </div>
+ </div>
+ 
+ <div className="text-xs text-slate-500 mb-12">
+ Self-hostable • Open Source • TypeScript & Python SDKs
+ </div>
+ 
+ <div className="mt-auto">
+ <Link to="/about" className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2 font-medium transition-colors">
+ <Code className="w-4 h-4" /> Start building →
+ </Link>
+ </div>
+ </div>
+
+ {/* Right Column */}
+ <div className="p-8 lg:p-12 flex flex-col bg-[#050505]">
+ <div className="font-mono text-[10px] text-orange-600 uppercase tracking-widest mb-8">
+ For Everyone
+ </div>
+ 
+ <h2 className="text-3xl font-semibold text-white mb-6">
+ Personal Predictor
+ </h2>
+ 
+ <p className="text-slate-400 text-[15px] leading-relaxed mb-12">
+ One single unified model across everything you screen. What you test on one AI, every 
+ pipeline remembers.
+ </p>
+ 
+ <div className="flex flex-col mb-12">
+ <div className="flex justify-between items-center py-4 border-b border-slate-800 text-sm">
+ <span className="text-slate-300 font-medium">Web Interface</span>
+ <span className="text-slate-500 text-xs">Control panel for your compounds</span>
+ </div>
+ <div className="flex justify-between items-center py-4 border-b border-slate-800 text-sm">
+ <span className="text-slate-300 font-medium">Jupyter · Colab · Python</span>
+ <span className="text-slate-500 text-xs">Research plugins</span>
+ </div>
+ <div className="flex justify-between items-center py-4 border-b border-slate-800 text-sm">
+ <span className="text-slate-300 font-medium">Batch Processor</span>
+ <span className="text-slate-500 text-xs">One-click screening</span>
+ </div>
+ </div>
+ 
+ <div className="text-xs font-mono text-slate-500 mb-12">
+ <span className="text-white font-bold">10,000+</span> compounds screened
+ </div>
+ 
+ <div className="mt-auto">
+ <Link to="/predict" className="w-full py-4 bg-[#7A3E26] hover:bg-[#8A4E36] text-white flex items-center justify-center gap-2 font-medium transition-colors">
+ Get Personal Predictor →
+ </Link>
+ </div>
+ </div>
+
+ </section>
+
+ {/* Next Section placeholder */}
+ <section className="border-b border-slate-800">
+ <div className="flex justify-between items-center px-6 py-3 border-b border-slate-800 font-mono text-[10px] text-slate-500 uppercase tracking-widest bg-[#000000]">
+ <span>The Context Stack</span>
+ <span>[ 2/8 ]</span>
+ </div>
+ <div className="h-48 bg-[#000000]"></div>
+ </section>
+ </main>
+ </div>
+ );
 };

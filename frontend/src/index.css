@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -28,16 +29,11 @@ html {
 }
 
 body {
-  background-color: #020617;
+  background-color: #000000;
   color: #f1f5f9;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.hero-grid {
-  background-image:
-    linear-gradient(rgba(79, 70, 229, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79, 70, 229, 0.06) 1px, transparent 1px);
-  background-size: 40px 40px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::-webkit-scrollbar {
@@ -49,7 +45,6 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   background: #334155;
-  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #475569;
