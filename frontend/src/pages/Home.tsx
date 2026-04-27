@@ -27,50 +27,67 @@ export const Home: React.FC = () => {
  return (
  <div className="min-h-screen bg-[#000000] text-slate-200 font-sans selection:bg-indigo-500/30">
  {/* Top Navbar */}
- <header className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#000000] text-sm">
- <div className="flex items-center gap-2 text-white font-bold tracking-tight text-lg">
- <Code className="w-5 h-5 text-indigo-500" /> MolecularGNN
- </div>
  
- <nav className="hidden md:flex items-center gap-6 text-slate-400 font-medium">
- <Link to="/about" className="hover:text-white transition-colors">Research</Link>
- <a href="#" className="hover:text-white transition-colors">Pricing</a>
- <Link to="/about" className="hover:text-white transition-colors">Docs</Link>
- <a href="#" className="hover:text-white transition-colors">Blog</a>
- <a href="#" className="hover:text-white transition-colors flex items-center gap-1">Consumer <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg></a>
- </nav>
-
- <div className="flex items-center gap-4">
- <div className="hidden lg:flex items-center gap-4 text-slate-400 text-xs font-mono">
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><GithubIcon className="w-4 h-4"/> 17K</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><TwitterIcon className="w-4 h-4"/> 22K</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition-colors"><LinkedinIcon className="w-4 h-4"/> 5K</a>
- </div>
- <button className="px-4 py-1.5 border border-slate-700 bg-black text-white hover:bg-slate-900 transition-colors text-sm font-medium flex items-center gap-2">
- Login <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
- </button>
- </div>
- </header>
 
  {/* Main Container - max width and bordered */}
  <main className="max-w-7xl mx-auto border-x border-slate-800 min-h-screen">
  
  {/* Hero Section */}
- <section className="border-b border-slate-800">
- <div className="flex justify-between items-center px-6 py-3 border-b border-slate-800 font-mono text-[10px] text-slate-500 uppercase tracking-widest">
- <span>What we do</span>
+ <section className="relative border-b border-slate-800 overflow-hidden bg-[#000000]">
+ {/* Background Grid */}
+ <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.15]">
+ <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+ <path d="M0 40V0H40" fill="none" stroke="currentColor" strokeWidth="1" className="text-slate-500"/>
+ </pattern>
+ </defs>
+ <rect width="100%" height="100%" fill="url(#hero-grid)" />
+ </svg>
+ </div>
+
+ <div className="flex justify-between items-center px-6 py-3 border-b border-slate-800 font-mono text-[10px] text-slate-500 uppercase tracking-widest relative z-10 bg-[#000000]">
+ <span>System / Core</span>
  <span>[ 1/8 ]</span>
  </div>
  
- <div className="py-32 px-6 flex flex-col items-center justify-center text-center">
- <h1 className="text-4xl md:text-6xl lg:text-7xl font-semibold tracking-tight text-white mb-6">
- Bring your molecules. <span className="text-indigo-500">We build understanding.</span>
- <br />
- Your pipeline just knows.
+ <div className="relative z-10 py-32 lg:py-48 px-6 flex flex-col items-center justify-center text-center max-w-5xl mx-auto">
+ {/* Badge */}
+ <div className="inline-flex items-center gap-2 px-3 py-1 border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 text-[10px] font-mono uppercase tracking-widest mb-8">
+ <span className="w-1.5 h-1.5 bg-indigo-500"></span>
+ API v2.0 Available
+ </div>
+
+ {/* Massive Headline */}
+ <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter text-white mb-6 leading-[1.1]">
+ THE FOUNDATION FOR <br />
+ <span className="text-transparent" style={{ WebkitTextStroke: '1px #6366f1' }}>COMPUTATIONAL</span> CHEMISTRY.
  </h1>
- <p className="text-slate-400 text-lg md:text-xl font-light">
- Representation infrastructure for Drug Discovery. One architecture, every capability.
+ 
+ <p className="text-slate-400 text-lg md:text-xl font-light max-w-2xl leading-relaxed">
+ Build next-generation drug discovery pipelines with our state-of-the-art Graph Neural Network API. High-throughput, precise, and completely scalable.
  </p>
+
+ {/* CTA Group */}
+ <div className="flex flex-col sm:flex-row items-center gap-4 mt-12">
+ <Link to="/predict" className="bg-white text-black font-semibold px-8 py-3.5 text-sm hover:bg-slate-200 transition-colors flex items-center gap-2">
+ Open Playground <Code className="w-4 h-4" />
+ </Link>
+ <div className="flex items-center bg-[#050505] border border-slate-800 text-slate-400 font-mono text-sm px-6 py-3.5 hover:border-slate-700 transition-colors cursor-text selection:bg-indigo-500/30">
+ <span className="text-indigo-500 mr-3">$</span> npm install @molecular/gnn
+ </div>
+ </div>
+ 
+ {/* Trust bar mini */}
+ <div className="mt-16 pt-8 border-t border-slate-800/50 flex flex-col items-center w-full max-w-lg">
+ <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest mb-4">Powered by</span>
+ <div className="flex items-center justify-center gap-8 opacity-40 grayscale">
+ {/* Just structural representations of partner logos */}
+ <div className="font-bold text-lg tracking-tighter">PyTorch</div>
+ <div className="font-bold text-lg tracking-tighter">FastAPI</div>
+ <div className="font-bold text-lg tracking-tighter">RDKit</div>
+ </div>
+ </div>
  </div>
  </section>
 

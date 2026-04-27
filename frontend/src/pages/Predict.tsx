@@ -58,22 +58,7 @@ export const Predict: React.FC = () => {
  return (
  <div className="min-h-screen bg-[#000000] text-slate-300 font-sans flex flex-col selection:bg-indigo-500/30">
  {/* Top Navbar */}
- <header className="flex-none flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#000000] text-sm z-20">
- <Link to="/" className="flex items-center gap-2 text-white font-bold tracking-tight text-lg hover:text-indigo-400 transition-colors">
- <Code className="w-5 h-5 text-indigo-500" /> MolecularGNN
- </Link>
- <nav className="hidden md:flex items-center gap-6 text-slate-400 font-medium">
- <Link to="/about" className="hover:text-white transition-colors">Research</Link>
- <a href="#" className="hover:text-white transition-colors">Pricing</a>
- <Link to="/about" className="hover:text-white transition-colors">Docs</Link>
- <a href="#" className="text-white transition-colors border-b-2 border-indigo-500 pb-0.5">Playground</a>
- </nav>
- <div className="flex items-center gap-4">
- <button className="px-4 py-1.5 border border-slate-700 bg-black text-white hover:bg-slate-900 transition-colors text-sm font-medium flex items-center gap-2">
- Login <ArrowRight className="w-3 h-3" />
- </button>
- </div>
- </header>
+ 
 
  {/* Workspace Area */}
  <main className="flex-1 max-w-7xl w-full mx-auto border-x border-slate-800 flex flex-col lg:flex-row">

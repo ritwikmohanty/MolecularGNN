@@ -52,19 +52,7 @@ export const About: React.FC = () => {
  return (
  <div className="h-screen bg-[#0a0a0a] text-slate-300 font-sans flex flex-col selection:bg-indigo-500/30">
  {/* Top Navbar */}
- <header className="flex-none flex items-center gap-6 px-4 md:px-6 py-3 border-b border-slate-800/60 bg-[#0a0a0a] text-sm overflow-x-auto whitespace-nowrap z-20">
- <div className="flex items-center gap-2 text-white font-bold tracking-tight">
- <Code className="w-4 h-4 text-indigo-500" /> Developer Platform
- </div>
- <nav className="flex items-center gap-5 text-slate-400 ml-4 font-medium">
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><Zap className="w-4 h-4" /> API Integrations</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><Box className="w-4 h-4" /> Plugins</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><BookOpen className="w-4 h-4" /> API Reference</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><Activity className="w-4 h-4" /> ModelBench</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><Database className="w-4 h-4" /> Cookbook</a>
- <a href="#" className="flex items-center gap-1.5 hover:text-white transition"><List className="w-4 h-4" /> Changelog</a>
- </nav>
- </header>
+ 
 
  <div className="flex flex-1 overflow-hidden">
  {/* Left Sidebar */}
