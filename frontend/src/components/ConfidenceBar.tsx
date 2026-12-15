@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { clsx } from 'clsx';
 
 interface Props {
- confidence: number; // 0–1
+ confidence: number; // 0 to 1
 }
 
 export const ConfidenceBar: React.FC<Props> = ({ confidence }) => {

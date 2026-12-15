@@ -115,7 +115,7 @@ export const MoleculeGraphView: React.FC<Props> = ({
  const bt = d.bondType;
  const strokeOpacity = 0.4 + d.importance * 0.6;
 
- const baseAttrs = (line: d3.Selection<SVGLineElement, unknown, SVGGElement, unknown>) =>
+ const baseAttrs = (line: d3.Selection<SVGLineElement, unknown, null, undefined>) =>
  line
  .attr('stroke', '#475569')
  .attr('stroke-opacity', strokeOpacity)
@@ -297,9 +297,9 @@ export const MoleculeGraphView: React.FC<Props> = ({
  );
 };
 
-function applyColors(
- atomNodes: d3.Selection<SVGGElement, SimNode, SVGGElement, unknown> | d3.Selection<SVGGElement, SimNode, d3.BaseType, unknown>,
- bondGroups: d3.Selection<SVGGElement, SimEdge, SVGGElement, unknown> | d3.Selection<SVGGElement, SimEdge, d3.BaseType, unknown>,
+function applyColors<GParent extends d3.BaseType>(
+ atomNodes: d3.Selection<SVGGElement, SimNode, GParent, unknown>,
+ _bondGroups: d3.Selection<SVGGElement, SimEdge, GParent, unknown>,
  _nodes: SimNode[],
  _edges: SimEdge[],
  mode: 'element' | 'importance',
@@ -310,7 +310,7 @@ function applyColors(
 
  atomNodes
  .select('circle')
- .attr('stroke', (d) =>
+ .attr('stroke', () =>
  mode === 'importance' ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.2)',
  )
  .attr('stroke-width', (d) =>

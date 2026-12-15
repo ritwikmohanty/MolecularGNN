@@ -15,4 +15,4 @@ except ImportError as e:
     MODEL_REGISTRY = {}
     MODELS_AVAILABLE = False
     import sys
-    print(f'[models] PyTorch/PyG not installed — training disabled: {e}', file=sys.stderr)
+    print(f'[models] PyTorch/PyG not installed, training disabled: {e}', file=sys.stderr)

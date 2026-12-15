@@ -1,7 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, ChevronDown, ChevronUp, FlaskConical, AlertTriangle, Code, ArrowRight, Activity } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, FlaskConical, AlertTriangle, Activity } from 'lucide-react';
 import { MoleculeInput } from '../components/MoleculeInput';
 import { MoleculeGraphView } from '../components/MoleculeGraph';
 import { PropertyCard } from '../components/PropertyCard';
@@ -149,7 +148,10 @@ export const Predict: React.FC = () => {
  <div className="flex items-center gap-3 bg-amber-950/20 border-b border-amber-900/30 px-6 py-3 text-amber-500 text-xs">
  <AlertTriangle className="w-4 h-4 shrink-0" />
  <span>
- <strong>Demo Mode</strong>: Model checkpoints not found. Run <code className="font-mono bg-amber-950/50 px-1 py-0.5 border border-amber-900/50">python train_all.py</code> to train models.
+ <strong>Demo mode. The values below are placeholders, not predictions.</strong>{' '}
+ No model checkpoint was found, so these numbers reflect no chemistry at all. Run{' '}
+ <code className="font-mono bg-amber-950/50 px-1 py-0.5 border border-amber-900/50">python train_all.py</code>{' '}
+ to train a model.
  </span>
  </div>
  )}

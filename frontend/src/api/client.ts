@@ -7,8 +7,10 @@ import type {
  ModelInfo,
 } from '../types/molecule';
 
+// Base URL is configurable so the app can point at a deployed backend.
+// Set VITE_API_URL at build/dev time; defaults to the local dev server.
 const api = axios.create({
- baseURL: 'http://localhost:8000',
+ baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8000',
  timeout: 30000,
 });
 

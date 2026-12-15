@@ -28,7 +28,7 @@ export const MoleculeInput: React.FC<Props> = ({ value, onChange, onSubmit, onRa
  const result = await validateSmiles(value.trim());
  setValidation(result);
  } catch {
- setValidation({ valid: false, error: 'Backend not reachable — start the API server.' });
+ setValidation({ valid: false, error: 'Backend not reachable. Start the API server.' });
  } finally {
  setValidating(false);
  }

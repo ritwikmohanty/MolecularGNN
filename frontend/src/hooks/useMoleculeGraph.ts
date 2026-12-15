@@ -36,7 +36,6 @@ export const useMoleculeGraph = (
  y: height / 2 + (Math.random() - 0.5) * 80,
  }));
 
- const idMap = new Map(simNodes.map((n) => [n.id, n]));
 
  const simEdges: SimEdge[] = graph.edges.map((e) => ({
  source: typeof e.source === 'number' ? e.source : (e.source as GraphNode).id,

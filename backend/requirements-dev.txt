@@ -1,0 +1,9 @@
+# Test dependencies.
+#
+# The suite skips any test whose ML dependency is missing (torch, torch_geometric,
+# rdkit), so it still runs with the API-only requirements installed. It just
+# covers less. Install requirements.txt and the ML deps for the full run.
+pytest>=8.0.0
+
+# starlette's TestClient needs an httpx; the API tests use it.
+httpx2

@@ -66,7 +66,7 @@ molecular-gnn/
 
 ---
 
-## Backend — Python / ML
+## Backend: Python / ML
 
 ### requirements.txt
 
@@ -92,9 +92,9 @@ Convert a SMILES string to a `torch_geometric.data.Data` object.
 
 **Node features per atom (9-dimensional vector):**
 - Atomic number (one-hot, top 44 elements + "other")
-- Degree (one-hot, 0–10)
+- Degree (one-hot, 0-10)
 - Formal charge (integer)
-- Number of hydrogens (one-hot, 0–4)
+- Number of hydrogens (one-hot, 0-4)
 - Is in ring (binary)
 - Is aromatic (binary)
 - Hybridization (one-hot: SP, SP2, SP3, SP3D, SP3D2)
@@ -118,7 +118,7 @@ Also expose `get_atom_positions(mol)` using `AllChem.EmbedMolecule` for optional
 
 ---
 
-### models/proposed_gnn.py — The Novel Architecture
+### models/proposed_gnn.py: the novel architecture
 
 The proposed model is called **EdgeAwareAttentiveGNN** and differs from baselines in two ways:
 
@@ -157,7 +157,7 @@ For regression tasks: MSE loss. For classification: BCE with logits.
 
 ---
 
-### models/gcn.py, gat.py, mpnn.py — Baselines
+### models/gcn.py, gat.py, mpnn.py: baselines
 
 Implement using standard PyG layers:
 - **GCN:** `GCNConv` layers, global mean pooling, MLP head
@@ -212,7 +212,7 @@ Both methods return a JSON-serializable dict: `{"atom_importance": [...], "bond_
 
 ---
 
-### api.py — FastAPI Server
+### api.py: FastAPI server
 
 **Endpoints:**
 
@@ -234,7 +234,7 @@ CORS enabled for localhost:5173. Runs on port 8000.
 
 ---
 
-## Frontend — Vite + React TSX
+## Frontend: Vite + React TSX
 
 ### package.json dependencies
 
@@ -277,7 +277,7 @@ export interface GraphNode {
   element: string;
   atomicNumber: number;
   isAromatic: boolean;
-  importance: number;        // 0–1, from explainer
+  importance: number;        // 0 to 1, from explainer
   x?: number; y?: number;   // D3 positions
 }
 
@@ -340,7 +340,7 @@ A card component for each predicted property. Shows:
 
 ### components/ConfidenceBar.tsx
 
-A thin animated bar (framer-motion width transition) showing model confidence 0–100%. Color: blue→green for high confidence. Only shown when the model returns uncertainty estimates.
+A thin animated bar (framer-motion width transition) showing model confidence 0-100%. Color: blue→green for high confidence. Only shown when the model returns uncertainty estimates.
 
 ---
 
@@ -360,7 +360,7 @@ A controlled input component with:
 ### components/ModelSelector.tsx
 
 A row of toggle buttons for selecting:
-- **Model:** Proposed (default), GCN, GAT, MPNN — labeled with brief descriptions
+- **Model:** Proposed (default), GCN, GAT, MPNN, labeled with brief descriptions
 - **Dataset/Task:** ESOL (solubility), BBBP (BBB permeability), Tox21 (toxicity), HIV
 
 When model or dataset changes, if there's a current SMILES loaded, auto-re-runs prediction.
@@ -490,7 +490,7 @@ Run `train_all.py` which trains all 4 models on all 4 datasets sequentially:
 
 Scaffold split is used (not random) because it tests true generalization to new chemical scaffolds, which is the realistic drug discovery scenario.
 
-Total training time on a T4 GPU (Colab): approximately 2–3 hours for all models and datasets.
+Total training time on a T4 GPU (Colab): approximately 2-3 hours for all models and datasets.
 
 ---
 

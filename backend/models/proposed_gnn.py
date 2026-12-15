@@ -1,4 +1,4 @@
-"""EdgeAwareAttentiveGNN — edge-conditioned message passing + hierarchical readout.
+"""EdgeAwareAttentiveGNN: edge-conditioned message passing plus hierarchical readout.
 
 No torch_scatter dependency; uses PyG's built-in pooling ops.
 """
@@ -74,8 +74,14 @@ class EdgeAwareAttentiveGNN(nn.Module):
         edge_dim: int,
         hidden_channels: int = 128,
         num_tasks: int = 1,
+        dropout: float = 0.1,
+        head_dropout: float = 0.2,
+        global_feat_dim: int = 0,
     ):
         super().__init__()
+        # 0 keeps the original graph-only architecture, so checkpoints trained
+        # before descriptors existed still load.
+        self.global_feat_dim = global_feat_dim
         self.input_proj = nn.Linear(in_channels, hidden_channels)
 
         self.conv1 = EdgeConditionedConv(hidden_channels, edge_dim, hidden_channels)
@@ -85,13 +91,13 @@ class EdgeAwareAttentiveGNN(nn.Module):
         self.readout = HierarchicalReadout(hidden_channels)
 
         self.head = nn.Sequential(
-            nn.Linear(hidden_channels * 2, hidden_channels),
+            nn.Linear(hidden_channels * 2 + global_feat_dim, hidden_channels),
             nn.ReLU(),
-            nn.Dropout(0.2),
+            nn.Dropout(head_dropout),
             nn.Linear(hidden_channels, num_tasks),
         )
 
-        self.dropout = nn.Dropout(0.1)
+        self.dropout = nn.Dropout(dropout)
 
     def forward(self, data):
         x, edge_index, edge_attr, batch = (
@@ -104,15 +110,51 @@ class EdgeAwareAttentiveGNN(nn.Module):
         x = self.dropout(x)
         x = self.conv3(x, edge_index, edge_attr)
         graph_repr = self.readout(x, batch)
+        if self.global_feat_dim:
+            graph_repr = torch.cat([graph_repr, self._global_features(data)], dim=-1)
         return self.head(graph_repr)
 
+    def _global_features(self, data):
+        """Per-graph descriptor block, already z-scored by the dataset layer."""
+        u = getattr(data, 'u', None)
+        if u is None:
+            raise ValueError(
+                'Model was built with global_feat_dim > 0 but the batch carries no '
+                '`u`. Rebuild the dataset cache so descriptors are computed.'
+            )
+        return u.view(-1, self.global_feat_dim)
+
+    def _embed(self, data):
+        """Node embeddings after the three conv layers, plus the conv3 inputs."""
+        x, edge_index, edge_attr = data.x, data.edge_index, data.edge_attr
+        x = F.relu(self.input_proj(x))
+        x = self.conv1(x, edge_index, edge_attr)
+        x = self.conv2(x, edge_index, edge_attr)
+        pre_conv3 = x
+        x = self.conv3(x, edge_index, edge_attr)
+        return x, pre_conv3
+
     def get_atom_importance(self, data) -> list:
-        x, edge_index, edge_attr, batch = (
-            data.x, data.edge_index, data.edge_attr, data.batch
-        )
+        self.eval()
         with torch.no_grad():
-            x = F.relu(self.input_proj(x))
-            x = self.conv1(x, edge_index, edge_attr)
-            x = self.conv2(x, edge_index, edge_attr)
-            x = self.conv3(x, edge_index, edge_attr)
-        return self.readout.atom_importance(x).cpu().tolist()
+            x, _ = self._embed(data)
+            return self.readout.atom_importance(x).cpu().tolist()
+
+    def get_edge_importance(self, data) -> list:
+        """Per-directed-edge attention from conv3's edge gate.
+
+        conv3 computes alpha = sigmoid(att_lin([x_i, edge_attr])) where x_i is
+        the *target* node of each edge, so we reproduce it with the same inputs
+        the layer saw. Returns one value per directed edge.
+        """
+        self.eval()
+        with torch.no_grad():
+            _, pre_conv3 = self._embed(data)
+            if data.edge_index.shape[1] == 0:
+                return []
+            # PyG's default flow is source_to_target, so x_i indexes row 1.
+            x_i = pre_conv3[data.edge_index[1]]
+            alpha = torch.sigmoid(
+                self.conv3.att_lin(torch.cat([x_i, data.edge_attr], dim=-1))
+            )
+            return alpha.squeeze(-1).cpu().tolist()

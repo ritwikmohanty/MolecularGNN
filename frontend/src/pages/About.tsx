@@ -1,17 +1,41 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { 
- BookOpen, Database, BarChart3, ExternalLink, Code, 
+ Database, ExternalLink, Code, 
  Box, Copy, List, ArrowUp, Zap, Server, ChevronRight, Activity
 } from 'lucide-react';
 
-const RESULTS = [
- { model: 'RF + Morgan Fingerprints', esol: '0.860', bbbp: '0.882', tox21: '0.759', hiv: '0.737', isOurs: false },
- { model: 'GCN', esol: '0.720', bbbp: '0.892', tox21: '0.779', hiv: '0.763', isOurs: false },
- { model: 'GAT', esol: '0.695', bbbp: '0.902', tox21: '0.786', hiv: '0.772', isOurs: false },
- { model: 'MPNN (AttentiveFP)', esol: '0.671', bbbp: '0.909', tox21: '0.800', hiv: '0.782', isOurs: false },
- { model: 'EdgeAwareAttentiveGNN (Ours)', esol: '0.581', bbbp: '0.931', tox21: '0.821', hiv: '0.803', isOurs: true },
-];
+// Benchmark numbers are generated, never typed here.
+// backend/aggregate_results.py reads backend/experiments/runs/*.json and writes
+// src/data/results.json, so this page and the README always show the same values.
+import resultsData from '../data/results.json';
+
+const PENDING = 'n/a';
+
+type Cell = { mean: number; std: number; n: number };
+
+const RESULT_DATASETS = resultsData.datasets as Array<{
+ key: string; label: string; metric: string; better: string;
+}>;
+const RESULT_ROWS = resultsData.rows as Array<{
+ model: string; label: string; isOurs: boolean; cells: Record<string, Cell>;
+}>;
+
+/** "1.052 ± 0.016", or "1.079 (1 seed)" when there is no spread to report. */
+function formatCell(cell: Cell | undefined): string {
+ if (!cell) return PENDING;
+ if (cell.n < 2) return `${cell.mean.toFixed(3)} (1 seed)`;
+ return `${cell.mean.toFixed(3)} ± ${cell.std.toFixed(3)}`;
+}
+
+/** Best value in a column, so the leader can be highlighted. */
+function bestFor(key: string, better: string): number | null {
+ const vals = RESULT_ROWS.map((r) => r.cells[key]?.mean).filter(
+ (v): v is number => typeof v === 'number',
+ );
+ if (!vals.length) return null;
+ return better === 'lower' ? Math.min(...vals) : Math.max(...vals);
+}
 
 const PAPERS = [
  {
@@ -105,7 +129,7 @@ export const About: React.FC = () => {
  <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-8">
  <div>
  <p className="text-slate-500 text-sm mb-2 font-medium">Getting Started</p>
- <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Overview — What is MolecularGNN?</h1>
+ <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Overview: What is MolecularGNN?</h1>
  </div>
  <button className="flex-shrink-0 flex items-center gap-2 px-3 py-1.5 bg-transparent border border-slate-700/80 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
  <Copy className="w-4 h-4" /> Copy page
@@ -114,18 +138,22 @@ export const About: React.FC = () => {
  
  <div className="prose prose-invert max-w-none">
  <p className="text-[17px] leading-relaxed text-slate-300 mb-6">
- MolecularGNN is the foundational architecture and feature representation infrastructure for AI models in drug discovery. It is the <a href="#" className="text-white border-b-2 border-slate-400 hover:border-white pb-0.5 font-bold transition-colors">state of the art</a> across multiple different molecular benchmarks, like ESOL and HIV.
+ MolecularGNN is a student research project on graph neural networks for molecular property
+                prediction. It implements an edge-conditioned, attention-pooled GNN alongside GCN, GAT and
+                MPNN baselines, and evaluates them on four MoleculeNet benchmarks under a scaffold split.
+                It has not been benchmarked against published state-of-the-art results.
  </p>
 
  <p className="text-[17px] leading-relaxed text-slate-300 mb-8">
- With MolecularGNN, researchers can provide perfect structural representations of molecules to build AI models that are more accurate, more interpretable, and more robust. Additionally, <em className="text-slate-400 not-italic font-medium">MolecularGNN</em> has all the pieces of the graph neural network stack built in:
+ Molecules are featurised from SMILES with RDKit into atom and bond feature vectors, so the model
+                reads chemical structure directly rather than a fingerprint. <em className="text-slate-400 not-italic font-medium">MolecularGNN</em> includes:
  </p>
 
  <ul className="list-disc pl-5 space-y-3 mb-12 text-[15px] marker:text-slate-500">
- <li><a href="#" className="text-white border-b border-slate-500 hover:border-white pb-0.5 font-bold transition-colors">Edge-conditioned message passing</a></li>
- <li><a href="#" className="text-white border-b border-slate-500 hover:border-white pb-0.5 font-bold transition-colors">Built-in attention mechanisms</a></li>
- <li><a href="#" className="text-white border-b border-slate-500 hover:border-white pb-0.5 font-bold transition-colors">Multi-task prediction heads</a></li>
- <li><a href="#" className="text-white border-b border-slate-500 hover:border-white pb-0.5 font-bold transition-colors">Managed interpretability tools</a></li>
+ <li><span className="text-white font-bold">Edge-conditioned message passing</span></li>
+ <li><span className="text-white font-bold">Built-in attention mechanisms</span></li>
+ <li><span className="text-white font-bold">Multi-task prediction heads</span></li>
+ <li><span className="text-white font-bold">Managed interpretability tools</span></li>
  </ul>
  
  <p className="text-[17px] leading-relaxed text-slate-400 mb-12">
@@ -157,9 +185,9 @@ export const About: React.FC = () => {
  Edges: bonds (10-dim features)
  │
  ▼ EdgeAwareAttentiveGNN
- Layer 1 — Edge-Conditioned Conv
- Layer 2 — Edge-Conditioned Conv
- Layer 3 — Attentive Conv
+ Layer 1: Edge-Conditioned Conv
+ Layer 2: Edge-Conditioned Conv
+ Layer 3: Attentive Conv
  │
  ▼ Hierarchical Readout
  </pre>
@@ -203,32 +231,64 @@ export const About: React.FC = () => {
 
  {/* Results Section */}
  <h2 className="text-2xl font-bold text-white mb-6 tracking-tight" id="results">Performance Comparison</h2>
- <div className="overflow-x-auto border border-slate-800/60 mb-16">
+ <p className="text-[15px] leading-relaxed text-slate-400 mb-6">
+ Scaffold split, three seeds per cell, mean &plusmn; sample standard deviation. Every model
+ shares one feature set, one split and one untuned configuration, so differences come from
+ architecture rather than tuning. A bold value leads its column; overlapping spreads mean
+ the gap is not meaningful.
+ </p>
+ <div className="overflow-x-auto border border-slate-800/60 mb-3">
  <table className="w-full text-sm text-left">
  <thead className="bg-[#111] text-slate-300 border-b border-slate-800/60">
  <tr>
  <th className="py-3.5 px-4 font-semibold">Model</th>
- <th className="py-3.5 px-4 font-semibold text-right">ESOL RMSE↓</th>
- <th className="py-3.5 px-4 font-semibold text-right">BBBP AUC↑</th>
- <th className="py-3.5 px-4 font-semibold text-right">Tox21 AUC↑</th>
- <th className="py-3.5 px-4 font-semibold text-right">HIV AUC↑</th>
+ {RESULT_DATASETS.map((d) => (
+ <th key={d.key} className="py-3.5 px-4 font-semibold text-right whitespace-nowrap">
+ {d.label} {d.metric.includes('RMSE') ? 'RMSE' : 'AUC'}
+ {d.better === 'lower' ? '\u2193' : '\u2191'}
+ </th>
+ ))}
+ {RESULT_DATASETS.length === 0 && (
+ <th className="py-3.5 px-4 font-semibold text-right">Results</th>
+ )}
  </tr>
  </thead>
  <tbody className="divide-y divide-slate-800/60 bg-[#0a0a0a]">
- {RESULTS.map((r) => (
+ {RESULT_ROWS.map((r) => (
  <tr key={r.model} className={r.isOurs ? 'bg-indigo-950/10' : 'hover:bg-slate-900/40 transition-colors'}>
  <td className={`py-3 px-4 font-medium ${r.isOurs ? 'text-indigo-400' : 'text-slate-300'}`}>
- {r.model}
+ {r.label}
  </td>
- <td className={`py-3 px-4 text-right font-mono ${r.isOurs ? 'text-indigo-300 font-semibold' : 'text-slate-400'}`}>{r.esol}</td>
- <td className={`py-3 px-4 text-right font-mono ${r.isOurs ? 'text-indigo-300 font-semibold' : 'text-slate-400'}`}>{r.bbbp}</td>
- <td className={`py-3 px-4 text-right font-mono ${r.isOurs ? 'text-indigo-300 font-semibold' : 'text-slate-400'}`}>{r.tox21}</td>
- <td className={`py-3 px-4 text-right font-mono ${r.isOurs ? 'text-indigo-300 font-semibold' : 'text-slate-400'}`}>{r.hiv}</td>
+ {RESULT_DATASETS.map((d) => {
+ const cell = r.cells[d.key];
+ const best = bestFor(d.key, d.better);
+ const leads = cell != null && best != null && Math.abs(cell.mean - best) < 1e-9;
+ return (
+ <td
+ key={d.key}
+ className={`py-3 px-4 text-right font-mono whitespace-nowrap ${
+ leads ? 'text-white font-semibold' : 'text-slate-500'
+ }`}
+ >
+ {formatCell(cell)}
+ </td>
+ );
+ })}
  </tr>
  ))}
+ {RESULT_ROWS.length === 0 && (
+ <tr>
+ <td className="py-6 px-4 text-slate-500" colSpan={2}>
+ No runs logged yet. Run <code className="text-slate-300">python train_all.py</code>.
+ </td>
+ </tr>
+ )}
  </tbody>
  </table>
  </div>
+ <p className="text-xs text-slate-600 mb-16 font-mono">
+ generated from backend/experiments/runs/ &middot; {resultsData.generated}
+ </p>
 
  {/* References Section */}
  <h2 className="text-2xl font-bold text-white mb-6 tracking-tight" id="references">References</h2>

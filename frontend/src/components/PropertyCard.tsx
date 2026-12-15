@@ -44,8 +44,6 @@ const getToxMeta = (taskName: string): TaskMeta => ({
 });
 
 function getColor(value: number, meta: TaskMeta): string {
- const [lo, hi] = meta.range;
- const norm = (value - lo) / (hi - lo);
  const inGood = value >= meta.goodRange[0] && value <= meta.goodRange[1];
  const inBad = value >= meta.badRange[0] && value <= meta.badRange[1];
  if (inGood) return 'text-emerald-400';

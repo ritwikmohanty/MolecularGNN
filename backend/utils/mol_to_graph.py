@@ -25,6 +25,47 @@ ATOM_TYPES = [
 NODE_FEAT_DIM = 44 + 12 + 1 + 6 + 1 + 1 + 5 + 3  # = 73
 EDGE_FEAT_DIM = 4 + 1 + 1 + 4  # = 10
 
+# Whole-molecule descriptors, concatenated to the pooled graph vector.
+#
+# Message passing can in principle derive these, but it has to do so from atom
+# and bond features through a fixed number of layers. logP in particular is an
+# additive atom-contribution model (Crippen), which a 3-layer network with mean
+# pooling approximates only loosely. Delaney's original ESOL model was linear
+# regression over four descriptors of this kind, so they are a strong prior for
+# solubility specifically.
+DESCRIPTOR_NAMES = [
+    'MolWt', 'MolLogP', 'TPSA', 'NumHDonors', 'NumHAcceptors',
+    'NumRotatableBonds', 'RingCount', 'NumAromaticRings', 'FractionCSP3',
+    'HeavyAtomCount',
+]
+GLOBAL_FEAT_DIM = len(DESCRIPTOR_NAMES)  # = 10
+
+
+def descriptor_features(mol) -> list:
+    """Ten cheap RDKit descriptors for one molecule, in DESCRIPTOR_NAMES order.
+
+    Raw and unnormalised. Scales differ by orders of magnitude (MolWt in the
+    hundreds, FractionCSP3 in [0, 1]), so the dataset layer z-scores them using
+    training-split statistics before they reach the model.
+    """
+    from rdkit.Chem import Crippen, Descriptors, Lipinski, rdMolDescriptors
+
+    values = [
+        Descriptors.MolWt(mol),
+        Crippen.MolLogP(mol),
+        rdMolDescriptors.CalcTPSA(mol),
+        Lipinski.NumHDonors(mol),
+        Lipinski.NumHAcceptors(mol),
+        Lipinski.NumRotatableBonds(mol),
+        rdMolDescriptors.CalcNumRings(mol),
+        rdMolDescriptors.CalcNumAromaticRings(mol),
+        rdMolDescriptors.CalcFractionCSP3(mol),
+        mol.GetNumHeavyAtoms(),
+    ]
+    # RDKit can return nan or inf on pathological inputs; a single one would
+    # poison the batch statistics, so clamp here rather than downstream.
+    return [float(v) if np.isfinite(v) else 0.0 for v in values]
+
 
 def one_hot(val, choices, allow_other=True):
     vec = [0] * (len(choices) + (1 if allow_other else 0))
@@ -145,6 +186,7 @@ def smiles_to_graph(smiles: str):
         edge_attr = torch.tensor(edge_feat_list, dtype=torch.float)
 
     data = Data(x=x, edge_index=edge_index, edge_attr=edge_attr)
+    data.u = torch.tensor([descriptor_features(mol)], dtype=torch.float)  # [1, 10]
     data.smiles = smiles
     return data
 
