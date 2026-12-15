@@ -1,5 +1,8 @@
-"""Evaluation utilities: load checkpoint and compute metrics across all models."""
+"""Evaluation utilities: load a checkpoint and score it on the test split."""
+from __future__ import annotations
+
 from pathlib import Path
+
 import numpy as np
 
 try:
@@ -8,26 +11,43 @@ try:
 except ImportError:
     TORCH_AVAILABLE = False
 
-try:
-    from sklearn.metrics import roc_auc_score, accuracy_score, f1_score
-    SKLEARN_AVAILABLE = True
-except ImportError:
-    SKLEARN_AVAILABLE = False
-
 from .dataset import DATASET_CONFIG
 from .train import evaluate_split, CHECKPOINT_DIR
 
 
-def load_checkpoint(model, checkpoint_path: str, device: str = 'cpu'):
+def load_checkpoint(model, checkpoint_path, device: str = 'cpu') -> dict:
+    """Load a checkpoint into `model`. Returns the checkpoint metadata.
+
+    Handles both the current format (a dict with `state_dict` plus metadata) and
+    the older format (a bare state_dict), so old checkpoints still load.
+    """
     if not TORCH_AVAILABLE:
         raise RuntimeError('PyTorch not installed')
-    state = torch.load(checkpoint_path, map_location=device)
-    model.load_state_dict(state)
+
+    payload = torch.load(checkpoint_path, map_location=device, weights_only=True)
+
+    if isinstance(payload, dict) and 'state_dict' in payload:
+        meta = {k: v for k, v in payload.items() if k != 'state_dict'}
+        model.load_state_dict(payload['state_dict'])
+    else:
+        meta = {}
+        model.load_state_dict(payload)
+
     model.eval()
-    return model
+    return meta
 
 
-def evaluate_all(dataset_name: str, device: str = 'auto'):
+def find_checkpoints(model_name: str, dataset_name: str) -> list[Path]:
+    """All checkpoints for a model/dataset pair, newest naming first."""
+    seeded = sorted(CHECKPOINT_DIR.glob(f'{model_name}_{dataset_name}_seed*.pt'))
+    legacy = CHECKPOINT_DIR / f'{model_name}_{dataset_name}.pt'
+    if legacy.exists():
+        seeded.append(legacy)
+    return seeded
+
+
+def evaluate_all(dataset_name: str, device: str = 'auto') -> dict:
+    """Score every available checkpoint for a dataset on its test split."""
     if not TORCH_AVAILABLE:
         raise RuntimeError('PyTorch not installed')
 
@@ -44,28 +64,48 @@ def evaluate_all(dataset_name: str, device: str = 'auto'):
 
     ds = MoleculeDataset(dataset_name)
     _, _, test_loader = ds.get_loaders()
+    target_mean, target_std = ds.target_stats
 
-    results = {}
+    results: dict = {}
     for model_name, ModelClass in MODEL_REGISTRY.items():
-        ckpt = CHECKPOINT_DIR / f'{model_name}_{dataset_name}.pt'
-        if not ckpt.exists():
+        checkpoints = find_checkpoints(model_name, dataset_name)
+        if not checkpoints:
             results[model_name] = {'error': 'No checkpoint found'}
             continue
 
-        if model_name in ('gcn', 'gat'):
-            model = ModelClass(NODE_FEAT_DIM, num_tasks=num_tasks)
-        elif model_name == 'mpnn':
-            model = ModelClass(NODE_FEAT_DIM, EDGE_FEAT_DIM, num_tasks=num_tasks)
-        else:
-            model = ModelClass(NODE_FEAT_DIM, EDGE_FEAT_DIM, num_tasks=num_tasks)
+        per_seed = []
+        for ckpt in checkpoints:
+            if model_name in ('gcn', 'gat'):
+                model = ModelClass(NODE_FEAT_DIM, num_tasks=num_tasks)
+            else:
+                model = ModelClass(NODE_FEAT_DIM, EDGE_FEAT_DIM, num_tasks=num_tasks)
 
-        load_checkpoint(model, ckpt, device)
-        model = model.to(device)
-        metric = evaluate_split(model, test_loader, task_type, device)
+            meta = load_checkpoint(model, ckpt, device)
+            model = model.to(device)
+            metric, extra = evaluate_split(
+                model, test_loader, task_type, device,
+                target_mean, target_std, detailed=True,
+            )
+            per_seed.append({
+                'checkpoint': ckpt.name,
+                'seed': meta.get('seed'),
+                extra.get('metric_name', 'metric'): round(float(metric), 4),
+            })
+
         metric_name = 'RMSE' if task_type == 'regression' else 'ROC-AUC'
-        results[model_name] = {metric_name: round(metric, 4)}
+        values = [
+            v[metric_name] for v in per_seed
+            if metric_name in v and not np.isnan(v[metric_name])
+        ]
+        results[model_name] = {
+            'runs': per_seed,
+            f'mean_{metric_name}': round(float(np.mean(values)), 4) if values else None,
+            f'std_{metric_name}': round(float(np.std(values, ddof=1)), 4)
+            if len(values) > 1 else None,
+            'n_seeds': len(values),
+        }
 
-    print(f'\n=== {dataset_name.upper()} Test Results ===')
+    print(f'\n=== {dataset_name.upper()} test results ===')
     for model_name, r in results.items():
         print(f'  {model_name:12s}: {r}')
     return results

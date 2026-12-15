@@ -103,6 +103,12 @@ saved_model/
 
 # Large data / generated files
 data/
+# ...but the dataset-download helper is source, not data.
+!backend/data/
+backend/data/*
+!backend/data/*.py
+# ...and the frontend's generated results table is source the build needs.
+!frontend/src/data/
 datasets/
 raw_data/
 processed_data/
@@ -111,6 +117,9 @@ outputs/
 predictions/
 results/
 reports/
+
+# Per-run training logs are local artifacts; the aggregated table is tracked.
+backend/experiments/runs/
 *.npy
 *.npz
 *.pkl
@@ -123,6 +132,9 @@ reports/
 generated/
 samples/
 figures/
+# ...but the generated documentation figures are referenced by the README, so a
+# clone without them renders broken images.
+!docs/figures/
 
 # =========================
 # Package managers / lock files (optional)

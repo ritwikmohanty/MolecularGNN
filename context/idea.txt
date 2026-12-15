@@ -5,7 +5,7 @@ Datasets: MoleculeNet, ZINC, QM9
 [5:44 pm, 15/03/2026] vedant Valunj: # GNNs for Molecular Property Prediction in Drug Discovery
 
 ## Core Idea
-Molecules are naturally represented as *graphs* — atoms are nodes, bonds are edges. Traditional ML methods use fixed "fingerprints" (hand-crafted features), but GNNs can learn molecular representations directly from structure, capturing complex chemical patterns automatically.
+Molecules are naturally represented as *graphs*: atoms are nodes, bonds are edges. Traditional ML methods use fixed "fingerprints" (hand-crafted features), but GNNs can learn molecular representations directly from structure, capturing complex chemical patterns automatically.
 
 ---
 
@@ -15,11 +15,11 @@ Molecules are naturally represented as *graphs* — atoms are nodes, bonds are e
 ---
 
 ## Why It's a Strong Research Topic
-- *High impact* — directly accelerates drug discovery pipelines
-- *Active area* — but still has open problems (generalization, interpretability, 3D structure)
-- *Good compute budget* — molecules are small graphs, trainable on Colab
-- *Interdisciplinary* — attractive to AI, chemistry, and biomedical journals/venues
-- *Novelty opportunities* — many angles to contribute (see below)
+- *High impact*: directly accelerates drug discovery pipelines
+- *Active area*, but still has open problems (generalization, interpretability, 3D structure)
+- *Good compute budget*: molecules are small graphs, trainable on Colab
+- *Interdisciplinary*: attractive to AI, chemistry, and biomedical journals/venues
+- *Novelty opportunities*: many angles to contribute (see below)
 
 ---
 
@@ -95,11 +95,11 @@ Python
 
 ## Suggested Paper Structure
 
-1. *Introduction* — Drug discovery bottleneck, role of ML
-2. *Related Work* — Fingerprint methods → early GNNs → pre-trained models
-3. *Proposed Method* — Your GNN architecture with clear novelty
-4. *Experiments* — MoleculeNet benchmarks, ablation studies
-5. *Interpretability Analysis* — Visualize important substructures
+1. *Introduction*: drug discovery bottleneck, role of ML
+2. *Related Work*: fingerprint methods → early GNNs → pre-trained models
+3. *Proposed Method*: the GNN architecture with clear novelty
+4. *Experiments*: MoleculeNet benchmarks, ablation studies
+5. *Interpretability Analysis*: visualize important substructures
 6. *Conclusion & Future Work*
 
 ---

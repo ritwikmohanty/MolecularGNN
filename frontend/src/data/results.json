@@ -1,0 +1,161 @@
+{
+  "generated": "2026-12-15T09:45:36+00:00",
+  "datasets": [
+    {
+      "key": "esol",
+      "label": "ESOL",
+      "metric": "RMSE (log mol/L)",
+      "better": "lower"
+    },
+    {
+      "key": "bbbp",
+      "label": "BBBP",
+      "metric": "ROC-AUC",
+      "better": "higher"
+    },
+    {
+      "key": "tox21",
+      "label": "Tox21",
+      "metric": "mean ROC-AUC",
+      "better": "higher"
+    }
+  ],
+  "rows": [
+    {
+      "model": "gcn",
+      "label": "GCN",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 1.118,
+          "std": 0.0263,
+          "n": 3
+        },
+        "bbbp": {
+          "mean": 0.7358,
+          "std": 0.012,
+          "n": 3
+        },
+        "tox21": {
+          "mean": 0.7186,
+          "std": 0.0069,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "gat",
+      "label": "GAT",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 1.0519,
+          "std": 0.016,
+          "n": 3
+        },
+        "bbbp": {
+          "mean": 0.6711,
+          "std": 0.0264,
+          "n": 3
+        },
+        "tox21": {
+          "mean": 0.7427,
+          "std": 0.0032,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "mpnn",
+      "label": "MPNN (NNConv, Gilmer et al.)",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 1.0717,
+          "std": 0.0374,
+          "n": 3
+        },
+        "bbbp": {
+          "mean": 0.723,
+          "std": 0.01,
+          "n": 3
+        },
+        "tox21": {
+          "mean": 0.729,
+          "std": 0.0044,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "proposed",
+      "label": "EdgeAwareAttentiveGNN (ours)",
+      "isOurs": true,
+      "cells": {
+        "esol": {
+          "mean": 1.0887,
+          "std": 0.0197,
+          "n": 3
+        },
+        "bbbp": {
+          "mean": 0.6745,
+          "std": 0.023,
+          "n": 3
+        },
+        "tox21": {
+          "mean": 0.7332,
+          "std": 0.0071,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "gcn-desc",
+      "label": "GCN + descriptors",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 0.7766,
+          "std": 0.0213,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "gat-desc",
+      "label": "GAT + descriptors",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 0.7844,
+          "std": 0.0099,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "mpnn-desc",
+      "label": "MPNN + descriptors",
+      "isOurs": false,
+      "cells": {
+        "esol": {
+          "mean": 0.799,
+          "std": 0.0162,
+          "n": 3
+        }
+      }
+    },
+    {
+      "model": "proposed-desc",
+      "label": "EdgeAwareAttentiveGNN + descriptors (ours)",
+      "isOurs": true,
+      "cells": {
+        "esol": {
+          "mean": 0.8299,
+          "std": 0.0578,
+          "n": 3
+        }
+      }
+    }
+  ]
+}

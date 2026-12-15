@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-# ── optional ML imports ────────────────────────────────────────────────────────
+# --- optional ML imports ---
 try:
     from rdkit import Chem
     from rdkit.Chem import Descriptors, rdMolDescriptors
@@ -26,7 +26,7 @@ except ImportError:
 
 CHECKPOINT_DIR = Path(__file__).parent / 'checkpoints'
 
-# ── dataset metadata ───────────────────────────────────────────────────────────
+# --- dataset metadata ---
 DATASET_CONFIG = {
     'esol': {
         'task_type': 'regression',
@@ -58,7 +58,7 @@ DATASET_CONFIG = {
 NODE_FEAT_DIM = 73
 EDGE_FEAT_DIM = 10
 
-# ── Pydantic models ────────────────────────────────────────────────────────────
+# --- Pydantic models ---
 class PredictRequest(BaseModel):
     smiles: str
     model: str = 'proposed'
@@ -67,7 +67,7 @@ class PredictRequest(BaseModel):
 class ValidateRequest(BaseModel):
     smiles: str
 
-# ── FastAPI app ────────────────────────────────────────────────────────────────
+# --- FastAPI app ---
 app = FastAPI(title='MolecularGNN API', version='1.0.0')
 
 app.add_middleware(
@@ -77,20 +77,30 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-# ── model cache ────────────────────────────────────────────────────────────────
+# --- model cache ---
 _model_cache: dict = {}
 
+def find_checkpoint(model_name: str, dataset: str):
+    """Newest-format checkpoint for a model/dataset, else the legacy filename."""
+    seeded = sorted(CHECKPOINT_DIR.glob(f'{model_name}_{dataset}_seed*.pt'))
+    if seeded:
+        return seeded[0]
+    legacy = CHECKPOINT_DIR / f'{model_name}_{dataset}.pt'
+    return legacy if legacy.exists() else None
+
+
 def load_model(model_name: str, dataset: str):
+    """Returns (model, metadata) or (None, {}) if no usable checkpoint exists."""
     key = f'{model_name}_{dataset}'
     if key in _model_cache:
         return _model_cache[key]
 
     if not TORCH_AVAILABLE:
-        return None
+        return None, {}
 
-    ckpt_path = CHECKPOINT_DIR / f'{model_name}_{dataset}.pt'
-    if not ckpt_path.exists():
-        return None
+    ckpt_path = find_checkpoint(model_name, dataset)
+    if ckpt_path is None:
+        return None, {}
 
     from models import MODEL_REGISTRY
     config = DATASET_CONFIG[dataset]
@@ -98,23 +108,58 @@ def load_model(model_name: str, dataset: str):
 
     ModelClass = MODEL_REGISTRY.get(model_name)
     if ModelClass is None:
-        return None
+        return None, {}
 
     try:
+        payload = torch.load(ckpt_path, map_location='cpu', weights_only=True)
+        meta = {k: v for k, v in payload.items() if k != 'state_dict'} \
+            if isinstance(payload, dict) and 'state_dict' in payload else {}
+
+        # A checkpoint trained with --descriptors has a wider head, so the model
+        # has to be rebuilt the same way before its weights will load.
+        gfd = int(meta.get('global_feat_dim') or 0)
+        kwargs = {'num_tasks': num_tasks}
+        if gfd:
+            kwargs['global_feat_dim'] = gfd
         if model_name in ('gcn', 'gat'):
-            model = ModelClass(NODE_FEAT_DIM, num_tasks=num_tasks)
+            model = ModelClass(NODE_FEAT_DIM, **kwargs)
         else:
-            model = ModelClass(NODE_FEAT_DIM, EDGE_FEAT_DIM, num_tasks=num_tasks)
-        state = torch.load(ckpt_path, map_location='cpu')
-        model.load_state_dict(state)
+            model = ModelClass(NODE_FEAT_DIM, EDGE_FEAT_DIM, **kwargs)
+
+        if isinstance(payload, dict) and 'state_dict' in payload:
+            model.load_state_dict(payload['state_dict'])
+        else:
+            meta = {}
+            model.load_state_dict(payload)
+
         model.eval()
-        _model_cache[key] = model
-        return model
+        _model_cache[key] = (model, meta)
+        return model, meta
     except Exception as e:
         print(f'Failed to load checkpoint {ckpt_path}: {e}')
-        return None
+        return None, {}
 
-# ── helpers ────────────────────────────────────────────────────────────────────
+# --- helpers ---
+def apply_descriptor_norm(data, meta: dict) -> None:
+    """Z-score the raw descriptors on `data` using the checkpoint's statistics.
+
+    smiles_to_graph attaches descriptors in their natural units; the dataset
+    layer normalises them during training. Serving skips that layer, so without
+    this the model would see a molecular weight of 194 where it was trained on
+    a z-score near zero, and the prediction would be nonsense. The statistics
+    are the training split's, carried in the checkpoint.
+    """
+    mean = meta.get('descriptor_mean')
+    std = meta.get('descriptor_std')
+    if mean is None or std is None or getattr(data, 'u', None) is None:
+        return
+    import torch
+
+    mean_t = torch.tensor(mean, dtype=torch.float).view(1, -1)
+    std_t = torch.tensor(std, dtype=torch.float).view(1, -1)
+    data.u = (data.u - mean_t) / std_t
+
+
 def mol_formula(mol) -> str:
     return rdMolDescriptors.CalcMolFormula(mol) if RDKIT_AVAILABLE else ''
 
@@ -151,9 +196,15 @@ def build_graph_json(mol, atom_importance: list, bond_importance: list) -> dict:
         })
     return {'nodes': nodes, 'edges': edges}
 
-def mock_predictions(dataset: str) -> list:
+def mock_predictions(dataset: str, smiles: str = '') -> list:
+    """Placeholder numbers for demo mode. These are NOT predictions.
+
+    Seeded by the SMILES so a molecule gives a stable placeholder, but nothing
+    here reflects chemistry. Responses carry `isMock: true`; the frontend is
+    responsible for labelling them as demo values.
+    """
     config = DATASET_CONFIG[dataset]
-    rng = random.Random(42)
+    rng = random.Random(f'{dataset}:{smiles}')
     preds = []
     for task in config['tasks']:
         lo, hi = config['range']
@@ -163,15 +214,18 @@ def mock_predictions(dataset: str) -> list:
             'taskName': task,
             'value': round(val, 4),
             'unit': config['unit'],
-            'confidence': round(rng.uniform(0.45, 0.70), 3),
+            # No trained model, so there is no confidence to report.
+            'confidence': None,
         })
     return preds
 
-def mock_importance(num_atoms: int, num_bonds: int):
-    rng = np.random.default_rng(42)
+def mock_importance(num_atoms: int, num_bonds: int, smiles: str = ''):
+    """Placeholder importance values for demo mode. Not derived from any model."""
+    seed = int.from_bytes(smiles.encode('utf-8')[:8].ljust(8, b'\0'), 'little')
+    rng = np.random.default_rng(seed)
     return rng.uniform(0.1, 0.9, num_atoms).tolist(), rng.uniform(0.1, 0.9, num_bonds).tolist()
 
-# ── routes ─────────────────────────────────────────────────────────────────────
+# --- routes ---
 @app.post('/predict')
 def predict(req: PredictRequest):
     if req.dataset not in DATASET_CONFIG:
@@ -186,6 +240,13 @@ def predict(req: PredictRequest):
         raise HTTPException(400, 'Invalid SMILES string')
 
     canonical = Chem.MolToSmiles(mol)
+
+    # Re-parse the canonical SMILES and use *that* molecule from here on.
+    # The graph tensor is built from the canonical string, so the returned
+    # node/edge lists must use the same atom ordering or the importance
+    # scores get attached to the wrong atoms.
+    mol = Chem.MolFromSmiles(canonical) or mol
+
     formula   = mol_formula(mol)
     weight    = mol_weight(mol)
     num_atoms = mol.GetNumAtoms()
@@ -193,11 +254,11 @@ def predict(req: PredictRequest):
 
     # Try ML prediction
     is_mock = True
-    atom_imp, bond_imp = mock_importance(num_atoms, num_bonds)
-    predictions = mock_predictions(req.dataset)
+    atom_imp, bond_imp = mock_importance(num_atoms, num_bonds, canonical)
+    predictions = mock_predictions(req.dataset, canonical)
 
     if TORCH_AVAILABLE:
-        model = load_model(req.model, req.dataset)
+        model, meta = load_model(req.model, req.dataset)
         if model is not None:
             try:
                 from utils.mol_to_graph import smiles_to_graph
@@ -207,19 +268,28 @@ def predict(req: PredictRequest):
                 data = smiles_to_graph(canonical)
                 if data is not None:
                     data.batch = torch.zeros(data.x.shape[0], dtype=torch.long)
+                    apply_descriptor_norm(data, meta)
                     with torch.no_grad():
                         out = model(data)
 
                     config = DATASET_CONFIG[req.dataset]
                     task_type = config['task_type']
+
+                    # Regression targets were z-scored during training, so the
+                    # raw head output is in standard deviations. Invert that
+                    # before reporting a value in the dataset's stated unit.
+                    target_mean = meta.get('target_mean')
+                    target_std = meta.get('target_std')
+
                     preds = []
-                    raw = out.squeeze().tolist()
-                    if not isinstance(raw, list):
-                        raw = [raw]
+                    raw = out.reshape(-1).tolist()
                     for i, task in enumerate(config['tasks']):
                         val = raw[i] if i < len(raw) else 0.0
                         if task_type == 'classification':
                             val = float(torch.sigmoid(torch.tensor(val)).item())
+                        elif target_std is not None and target_mean is not None:
+                            idx = min(i, len(target_std) - 1)
+                            val = float(val) * float(target_std[idx]) + float(target_mean[idx])
                         preds.append({
                             'taskName': task,
                             'value': round(float(val), 4),
@@ -270,8 +340,13 @@ def list_models():
     results = []
     for model_name in ['proposed', 'gcn', 'gat', 'mpnn']:
         for dataset in DATASET_CONFIG:
-            ckpt = CHECKPOINT_DIR / f'{model_name}_{dataset}.pt'
-            results.append({'model': model_name, 'dataset': dataset, 'available': ckpt.exists()})
+            ckpt = find_checkpoint(model_name, dataset)
+            results.append({
+                'model': model_name,
+                'dataset': dataset,
+                'available': ckpt is not None,
+                'checkpoint': ckpt.name if ckpt is not None else None,
+            })
     return results
 
 
@@ -287,16 +362,24 @@ def examples():
         {'name': 'Benzene',      'smiles': 'c1ccccc1',                                            'formula': 'C6H6'},
         {'name': 'Ethanol',      'smiles': 'CCO',                                                  'formula': 'C2H6O'},
         {'name': 'Penicillin G', 'smiles': 'CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O',        'formula': 'C16H18N2O4S'},
-        {'name': 'Morphine',     'smiles': '[C@@H]1(O)=CC=C[C@H]2CC(=O)[C@@H]3OCC[C@@]4([C@H]3[C@H]12)N(CC4)C', 'formula': 'C17H19NO3'},
+        # Previous Morphine SMILES was invalid (RDKit returned None), so picking
+        # this example returned HTTP 400. Verified: parses to C17H19NO3.
+        {'name': 'Morphine',     'smiles': 'CN1CC[C@]23c4c5ccc(O)c4O[C@H]2[C@@H](O)C=C[C@H]3[C@H]1C5', 'formula': 'C17H19NO3'},
     ]
 
 
 @app.get('/health')
 def health():
+    checkpoints = sorted(p.name for p in CHECKPOINT_DIR.glob('*.pt')) \
+        if CHECKPOINT_DIR.exists() else []
     return {
         'status': 'ok',
         'rdkit': RDKIT_AVAILABLE,
         'torch': TORCH_AVAILABLE,
+        'checkpoints': checkpoints,
+        # With no checkpoint the API answers with clearly-flagged placeholder
+        # values (isMock: true), not predictions.
+        'mode': 'inference' if checkpoints else 'demo (mock values)',
     }
 
 

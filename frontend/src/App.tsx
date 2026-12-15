@@ -1,6 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
-import { FlaskConical } from 'lucide-react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Home } from './pages/Home';
 import { Predict } from './pages/Predict';
 import { About } from './pages/About';
