@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MessagePassing } from '../components/MessagePassing';
 import { ResultsFigure } from '../components/ResultsFigure';
+import { IS_LOCAL_API } from '../api/client';
 import { EXAMPLES } from '../data/examples';
 import { ROWS, descriptorGain, generatedDate } from '../lib/results';
 
@@ -175,7 +176,9 @@ export const Home: React.FC = () => {
             >
               Open the playground
             </Link>
-            <span className="text-[13px] text-[#8f939a]">Needs the API running locally on port 8000.</span>
+            {IS_LOCAL_API && (
+              <span className="text-[13px] text-[#8f939a]">Needs the API running locally on port 8000.</span>
+            )}
           </div>
         </div>
       </section>

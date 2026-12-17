@@ -4,9 +4,9 @@ Predict molecular properties (solubility, toxicity, blood-brain barrier permeabi
 
 A molecule is a graph: atoms are nodes, bonds are edges. This repository treats it as one, end to end. It contains a **benchmark harness** that trains four GNN architectures across MoleculeNet datasets with seeded, logged runs, and a **web application** that serves those models and shows which atoms drove each prediction.
 
-![Python](https://img.shields.io/badge/Python-3.12-3776ab) ![PyTorch](https://img.shields.io/badge/PyTorch-Geometric-ee4c2c) ![Stack](https://img.shields.io/badge/Stack-FastAPI%20%2B%20React-0ea5e9) ![Tests](https://img.shields.io/badge/tests-39%20passing-22c55e)
+![Python](https://img.shields.io/badge/Python-3.12-3776ab) ![PyTorch](https://img.shields.io/badge/PyTorch-Geometric-ee4c2c) ![Stack](https://img.shields.io/badge/Stack-FastAPI%20%2B%20React-0ea5e9) ![Tests](https://img.shields.io/badge/tests-46%20passing-22c55e)
 
-![The prediction interface](docs/figures/app-structure.jpg)
+![The MolecularGNN web app](docs/figures/app-home.jpg)
 
 ---
 
@@ -21,6 +21,7 @@ A molecule is a graph: atoms are nodes, bonds are edges. This repository treats 
 - [Sparse multi-task labels](#sparse-multi-task-labels)
 - [System overview](#system-overview)
 - [Installation](#installation)
+- [Deployment](#deployment)
 - [Training](#training)
 - [Testing](#testing)
 - [API reference](#api-reference)
@@ -61,7 +62,11 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. Without a checkpoint the API still runs and returns clearly-labelled placeholder values so the interface stays explorable; with one, it returns real predictions.
+Open <http://localhost:5173>. The Playground takes a SMILES string, draws the molecule and returns the selected model's prediction:
+
+![The Playground](docs/figures/app-structure.jpg)
+
+Without a checkpoint the API still runs and returns clearly-labelled placeholder values so the interface stays explorable; with one, it returns real predictions.
 
 ---
 
@@ -342,6 +347,29 @@ VITE_API_URL=https://api.example.com npm run build
 
 ---
 
+## Deployment
+
+The API runs on [Render](https://render.com) and the frontend on [Vercel](https://vercel.com).
+
+| Piece | Config | What it does |
+|---|---|---|
+| API | [`render.yaml`](render.yaml) | Installs [`requirements-serve.txt`](backend/requirements-serve.txt) (CPU-only PyTorch), runs `uvicorn` on `$PORT`, health-checks `/health` |
+| Checkpoints | [`backend/serving_checkpoints/`](backend/serving_checkpoints) | The seed-0 model per architecture and dataset (~22 MB, committed); refresh with `make serving` |
+| Python | [`.python-version`](.python-version) | Pins 3.12; Render would otherwise pick 3.14 |
+| Frontend | [`frontend/vercel.json`](frontend/vercel.json) | Vite build, with a rewrite so `/playground` and `/method` survive a reload |
+
+| Variable | Where | Value |
+|---|---|---|
+| `VITE_API_URL` | Vercel | The Render URL, e.g. `https://moleculargnn-api.onrender.com` |
+| `ALLOWED_ORIGINS` | Render | The Vercel URL, e.g. `https://moleculargnn.vercel.app` (comma-separate several) |
+| `ALLOWED_ORIGIN_REGEX` | Render, optional | Allows Vercel preview URLs, e.g. `^https://moleculargnn-.*\.vercel\.app$` |
+| `CHECKPOINT_DIR` | Render (set by `render.yaml`) | `serving_checkpoints` |
+
+Render's free tier sleeps after 15 idle minutes and takes about a minute to wake. The
+frontend pings `/health` on load so the API starts waking early, and allows 90 s per request.
+
+---
+
 ## Training
 
 ```bash
@@ -406,7 +434,7 @@ Checkpoints land in `checkpoints/<model>_<dataset>_seed<n>.pt` carrying their me
 
 ```bash
 cd backend
-python -m pytest tests -q        # 39 passed
+python -m pytest tests -q        # 46 passed
 ```
 
 The suite covers featurisation dimensions, the interleaved edge ordering bond importance depends on, seed reproducibility, model output shapes, and that batching does not leak between graphs.

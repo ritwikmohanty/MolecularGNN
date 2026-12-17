@@ -12,6 +12,7 @@
 #   make api          serve the backend on :8000
 #   make web          serve the frontend on :5173
 #   make check        test + typecheck + build
+#   make serving      copy seed-0 checkpoints into backend/serving_checkpoints
 #   make clean        remove checkpoints, run logs and caches
 
 # Override if your interpreter is elsewhere:  make PY=/path/to/.venv/bin/python test
@@ -21,10 +22,10 @@ BACKEND := backend
 FRONTEND := frontend
 
 .PHONY: help install install-backend install-frontend test data train train-esol \
-        smoke results figures report api web check clean
+        smoke results figures report api web check serving clean
 
 help:
-	@sed -n '3,16p' $(MAKEFILE_LIST) | sed 's/^#//'
+	@sed -n '3,17p' $(MAKEFILE_LIST) | sed 's/^#//'
 
 install: install-backend install-frontend
 
@@ -71,6 +72,12 @@ web:
 
 check: test
 	cd $(FRONTEND) && npx tsc --noEmit -p tsconfig.app.json && npm run build
+
+# The deployed API serves these (render.yaml sets CHECKPOINT_DIR=serving_checkpoints).
+serving:
+	mkdir -p $(BACKEND)/serving_checkpoints
+	for m in proposed gcn gat mpnn; do for d in esol bbbp tox21; do \
+	  cp $(BACKEND)/checkpoints/$${m}_$${d}_seed0.pt $(BACKEND)/serving_checkpoints/; done; done
 
 clean:
 	rm -rf $(BACKEND)/checkpoints $(BACKEND)/experiments/runs $(BACKEND)/data/cache

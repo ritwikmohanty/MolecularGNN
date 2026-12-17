@@ -1,0 +1,9 @@
+# Everything the deployed API needs, CPU only. Used by render.yaml:
+#   pip install -r requirements-serve.txt
+#
+# The PyTorch CPU index keeps the install to ~200 MB; the default PyPI torch wheel on
+# Linux pulls several GB of CUDA libraries a CPU host never uses.
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torch-geometric==2.8.1

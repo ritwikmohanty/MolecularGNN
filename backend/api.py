@@ -24,7 +24,10 @@ try:
 except ImportError:
     TORCH_AVAILABLE = False
 
-CHECKPOINT_DIR = Path(__file__).parent / 'checkpoints'
+# Training writes to backend/checkpoints/ (gitignored). A deployment points this at
+# the committed seed-0 set instead: CHECKPOINT_DIR=serving_checkpoints.
+_ckpt_env = os.environ.get('CHECKPOINT_DIR')
+CHECKPOINT_DIR = (Path(__file__).parent / _ckpt_env) if _ckpt_env else Path(__file__).parent / 'checkpoints'
 
 # --- dataset metadata ---
 DATASET_CONFIG = {
@@ -70,9 +73,15 @@ class ValidateRequest(BaseModel):
 # --- FastAPI app ---
 app = FastAPI(title='MolecularGNN API', version='1.0.0')
 
+# Comma-separated list of allowed browser origins, e.g. your Vercel URL.
+# Unset means any origin, which is fine for local development.
+ALLOWED_ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOWED_ORIGINS', '*').split(',') if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
+    allow_origins=ALLOWED_ORIGINS,
+    # Vercel preview deployments get a fresh subdomain each time.
+    allow_origin_regex=os.environ.get('ALLOWED_ORIGIN_REGEX') or None,
     allow_methods=['*'],
     allow_headers=['*'],
 )
@@ -400,6 +409,11 @@ def examples():
         # this example returned HTTP 400. Verified: parses to C17H19NO3.
         {'name': 'Morphine',     'smiles': 'CN1CC[C@]23c4c5ccc(O)c4O[C@H]2[C@@H](O)C=C[C@H]3[C@H]1C5', 'formula': 'C17H19NO3'},
     ]
+
+
+@app.get('/')
+def root():
+    return {'service': 'MolecularGNN API', 'docs': '/docs', 'health': '/health'}
 
 
 @app.get('/health')

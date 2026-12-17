@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import axios from 'axios';
-import { predictMolecule } from '../api/client';
+import { IS_LOCAL_API, predictMolecule } from '../api/client';
 import type { PredictionRequest, PredictionResponse } from '../types/molecule';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
@@ -16,7 +16,11 @@ interface PredictionState {
 
 export function describeApiError(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    if (!err.response) return 'The prediction API is not reachable. Start it on port 8000 and try again.';
+    if (!err.response) {
+      return IS_LOCAL_API
+        ? 'The prediction API is not reachable. Start it on port 8000 and try again.'
+        : 'The prediction API is not reachable. It may be waking up after being idle; try again in a minute.';
+    }
     const detail = (err.response.data as { detail?: unknown } | undefined)?.detail;
     if (typeof detail === 'string') return detail;
     return `The API answered with status ${err.response.status}.`;

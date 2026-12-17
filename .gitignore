@@ -29,6 +29,8 @@ eggs/
 .eggs/
 lib/
 lib64/
+# ...but the frontend's lib/ is source.
+!frontend/src/lib/
 parts/
 sdist/
 var/
@@ -72,6 +74,8 @@ htmlcov/
 *.local
 *.secret
 secrets.json
+# ...but example env files document required variables and hold no secrets.
+!.env.example
 
 # =========================
 # Logs
@@ -100,6 +104,9 @@ ckpt/
 *.tflite
 *.pb
 saved_model/
+# ...except the small seed-0 set the deployed API serves.
+!backend/serving_checkpoints/
+!backend/serving_checkpoints/*.pt
 
 # Large data / generated files
 data/
