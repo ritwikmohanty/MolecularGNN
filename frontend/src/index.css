@@ -1,51 +1,112 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
+/*
+ * Design tokens.
+ * The page is ink on cool lab paper. The only chroma comes from the chemistry:
+ * CPK-derived atom colours, and one warm single-hue ramp for atom importance.
+ */
 @theme {
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-bg: #020617;
-  --color-card: #0f172a;
-  --color-card-border: #1e293b;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --atom-C: #6b7280;
-  --atom-N: #3b82f6;
-  --atom-O: #ef4444;
-  --atom-S: #eab308;
-  --atom-F: #22c55e;
-  --atom-Cl: #16a34a;
-  --atom-Br: #92400e;
-  --atom-I: #7c3aed;
-  --atom-P: #f97316;
-  --atom-default: #94a3b8;
-}
+  --color-paper: #f1f2ef;
+  --color-plate: #ffffff;
+  --color-ink: #1b1d20;
+  --color-graphite: #565a61;
+  --color-mute: #858990;
+  --color-rule: #dcded9;
+  --color-rule-strong: #c3c6c0;
+  --color-wash: #e8eae6;
 
-* {
-  box-sizing: border-box;
-}
+  --color-signal: #b8321f;      /* deepest step of the importance ramp */
+  --color-notice: #8a5a00;
+  --color-notice-bg: #f7efdc;
+  --color-error: #a12a1c;
+  --color-error-bg: #f8e6e2;
 
-html {
-  scroll-behavior: smooth;
-}
+  --text-display: 4.25rem;
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
 
-body {
-  background-color: #000000;
-  color: #f1f5f9;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: #1b1d20;
+    color: #f1f2ef;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
-::-webkit-scrollbar-track {
-  background: #0f172a;
-}
-::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+
+@layer components {
+  /* Long-form reading text on the Method page. */
+  .prose-lab {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--color-graphite);
+  }
+  .prose-lab p + p {
+    margin-top: 1.1em;
+  }
+  .prose-lab strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .prose-lab code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--color-ink);
+    background: var(--color-wash);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  .prose-lab a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule-strong);
+    text-underline-offset: 3px;
+  }
+  .prose-lab a:hover {
+    text-decoration-color: var(--color-ink);
+  }
+
+  .link-quiet {
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule-strong);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 150ms;
+  }
+  .link-quiet:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 }

@@ -80,6 +80,9 @@ def summarise(runs: list) -> dict:
             'metric_name': group[0].get('metric_name'),
             'commits': sorted({r.get('git_commit') for r in group if r.get('git_commit')}),
             'dirty': any(r.get('git_dirty') for r in group),
+            'torch_versions': sorted(
+                {r.get('torch_version') for r in group if r.get('torch_version')}
+            ),
         }
     return summary
 
@@ -149,25 +152,35 @@ def render_markdown(summary: dict, runs: list) -> str:
                 f'{entry["n_seeds"]} | {per_seed} |'
             )
 
-    incomplete = [
-        (m, d, e) for (m, d), e in summary.items() if e['n_seeds'] < 3
-    ]
-    if incomplete:
-        lines += ['', '## Caveats', '']
-        for model, dataset, entry in sorted(incomplete):
-            lines.append(
+    caveats = []
+    for (model, dataset), entry in sorted(summary.items()):
+        if entry['n_seeds'] < 3:
+            caveats.append(
                 f'- `{model}` / `{dataset}` has only {entry["n_seeds"]} seed(s); '
                 'the spread is not estimated.'
             )
-
-    dirty = sorted({(m, d) for (m, d), e in summary.items() if e['dirty']})
-    if dirty:
-        lines += ['']
-        for model, dataset in dirty:
-            lines.append(
+    for (model, dataset), entry in sorted(summary.items()):
+        if entry['dirty']:
+            caveats.append(
                 f'- `{model}` / `{dataset}` includes at least one run from a dirty '
                 'working tree; the git commit does not fully describe that code.'
             )
+    # Seeds averaged across different PyTorch builds are not strictly comparable,
+    # so say so rather than let the mean hide it.
+    for (model, dataset), entry in sorted(summary.items()):
+        if len(entry['torch_versions']) > 1:
+            caveats.append(
+                f'- `{model}` / `{dataset}` mixes PyTorch '
+                f'{", ".join(entry["torch_versions"])} across seeds; those runs '
+                'are not strictly comparable.'
+            )
+    all_versions = sorted({v for e in summary.values() for v in e['torch_versions']})
+    if len(all_versions) > 1:
+        caveats.append(
+            f'- The table as a whole spans PyTorch {", ".join(all_versions)}.'
+        )
+    if caveats:
+        lines += ['', '## Caveats', ''] + caveats
 
     lines += [
         '',

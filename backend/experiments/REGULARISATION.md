@@ -22,8 +22,10 @@ It also carries 245k parameters against GCN's 51k. That pattern reads as overfit
 
 `regularisation_grid.py`, eight configurations, three seeds each, selected on
 validation. Test is recorded but never used to pick a configuration. The baseline row
-reproduces the logged benchmark run exactly (ESOL 1.0887 at epoch 23, BBBP 0.6745 at
-epoch 12), which confirms the grid and the benchmark share one code path.
+reproduced the logged benchmark run exactly when the grid was run (ESOL 1.0887 at epoch
+23, BBBP 0.6745 at epoch 12), which confirms the grid and the benchmark share one code
+path. ESOL seed 0 was later retrained from scratch and came back at 1.1109, so that
+equality still holds; see the provenance note at the end of `EXPERIMENTS.md`.
 
 ## ESOL (RMSE, lower is better)
 

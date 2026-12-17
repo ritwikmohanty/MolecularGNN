@@ -10,6 +10,10 @@
 #   pip install --upgrade --pre deepchem   # Python 3.12 needs a recent pre-release
 #
 # Or install everything at once (CPU):
-torch
-torch-geometric
+#
+# torch is capped below 2.16 on purpose: 2.16.0 removed `torch.jit.script`, which
+# torch-geometric 2.8.1 still calls at import time. Every run logged in
+# experiments/runs/ was produced on 2.15.0.
+torch>=2.8,<2.16
+torch-geometric>=2.8,<2.9
 deepchem>=2.8.1.dev0

@@ -151,3 +151,9 @@ figures/
 *.pid
 *.seed
 *.out
+
+# =========================
+# Personal notes (kept locally, never committed)
+# =========================
+docs/INTERVIEW.md
+docs/INTERVIEW.pdf
