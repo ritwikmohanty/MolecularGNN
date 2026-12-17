@@ -208,8 +208,8 @@ RDKit descriptors (logP, TPSA, molecular weight, H-bond donors and acceptors, ro
 bonds, ring counts, FractionCSP3, heavy atoms) to the pooled graph vector costs 640 to
 1,280 parameters and cuts ESOL RMSE by 0.26 to 0.34 for every model. That is roughly five
 times the largest gap between any two architectures on the graph-only rows. The ranking
-also survives: GCN leads with descriptors as GAT led without, and the proposed model is
-last in both halves of the table.
+does not survive: GCN goes from last without descriptors to first with them, and the
+proposed model goes from third to last.
 
 Two readings follow. The first is that for solubility, the input representation matters
 far more than the message-passing scheme. logP is an additive atom-contribution model, and
@@ -246,7 +246,7 @@ are generated; neither is typed by hand.
 
 HIV is supported by the same code path (`--dataset hiv`) but is not in the table: at ~41k
 molecules it is a long CPU run and wants a GPU. After any run, `make report` refreshes the
-table, the About page and every figure at once.
+table, the site's Method page and every figure at once.
 
 ---
 
@@ -284,7 +284,7 @@ python ../docs/make_figures.py
 
 `aggregate_results.py` writes three artifacts from one source: `experiments/RESULTS.md`,
 the table embedded in this README, and `frontend/src/data/results.json`, which the
-About page renders. No results table anywhere in the repository is written by hand.
+Method page and landing page render. No results table anywhere in the repository is written by hand.
 
 ---
 
@@ -506,7 +506,6 @@ All from [MoleculeNet](https://moleculenet.org/) via DeepChem, under a scaffold 
 - **No class-imbalance handling.** HIV and several Tox21 assays are heavily skewed, and the loss uses no `pos_weight`. ROC-AUC tolerates imbalance better than accuracy would, but PR-AUC is the more informative metric here.
 - **Bond-less molecules are dropped** during conversion: message passing over an empty edge set is a no-op and `NNConv` rejects it. This affects a small number of single-atom entries.
 - **Importance is attention, not attribution.** See [Explainability](#explainability).
-- `npm run lint` reports 9 style and hook findings; `tsc` and `npm run build` are clean.
 
 ---
 

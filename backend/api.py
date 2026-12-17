@@ -174,16 +174,49 @@ def bond_type_str(bond) -> str:
     if bt == Chem.rdchem.BondType.TRIPLE:   return 'triple'
     return 'aromatic'
 
+def depiction_coords(mol) -> list:
+    """2D depiction coordinates (RDKit units, ~1.5 per bond), one (x, y) per atom.
+
+    Computed on a copy so the caller's molecule, and its atom order, are untouched.
+    Returns an empty list if depiction fails; the client then lays the graph out itself.
+    """
+    try:
+        from rdkit import Chem
+        from rdkit.Chem import rdDepictor
+        m = Chem.Mol(mol)
+        rdDepictor.SetPreferCoordGen(True)
+        rdDepictor.Compute2DCoords(m)
+        conf = m.GetConformer()
+        return [(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
+    except Exception:
+        return []
+
+def kekule_orders(mol) -> list:
+    """Bond order per bond (1, 2 or 3) in a Kekule form, for drawing aromatic rings
+    the way chemists do. The reported bondType stays 'aromatic'; this is display only."""
+    try:
+        from rdkit import Chem
+        m = Chem.Mol(mol)
+        Chem.Kekulize(m, clearAromaticFlags=True)
+        return [int(b.GetBondTypeAsDouble()) for b in m.GetBonds()]
+    except Exception:
+        return []
+
 def build_graph_json(mol, atom_importance: list, bond_importance: list) -> dict:
+    coords = depiction_coords(mol)
+    orders = kekule_orders(mol)
     nodes = []
     for i, atom in enumerate(mol.GetAtoms()):
+        pos = {'x': round(coords[i][0], 3), 'y': round(coords[i][1], 3)} if i < len(coords) else {}
         nodes.append({
+            **pos,
             'id': atom.GetIdx(),
             'element': atom.GetSymbol(),
             'atomicNumber': atom.GetAtomicNum(),
             'isAromatic': bool(atom.GetIsAromatic()),
             'isInRing': bool(atom.IsInRing()),
             'formalCharge': atom.GetFormalCharge(),
+            'numHs': atom.GetTotalNumHs(),
             'importance': round(atom_importance[i] if i < len(atom_importance) else 0.5, 4),
         })
     edges = []
@@ -192,6 +225,7 @@ def build_graph_json(mol, atom_importance: list, bond_importance: list) -> dict:
             'source': bond.GetBeginAtomIdx(),
             'target': bond.GetEndAtomIdx(),
             'bondType': bond_type_str(bond),
+            **({'order': orders[j]} if j < len(orders) else {}),
             'importance': round(bond_importance[j] if j < len(bond_importance) else 0.5, 4),
         })
     return {'nodes': nodes, 'edges': edges}

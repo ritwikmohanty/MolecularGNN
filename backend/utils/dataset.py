@@ -108,12 +108,9 @@ class MoleculeDataset:
         return train_loader, val_loader, test_loader
 
     def load_splits(self) -> dict:
-        if not DEEPCHEM_AVAILABLE:
-            raise RuntimeError(
-                'DeepChem could not be imported. Install/update it with '
-                '`python -m pip install --upgrade --pre deepchem`. '
-                f'Original error: {DEEPCHEM_IMPORT_ERROR}'
-            ) from DEEPCHEM_IMPORT_ERROR
+        # DeepChem is only needed to build the cache from scratch; a cached
+        # payload carries the featurised splits, so training from one works
+        # without it. The guard therefore lives in `_load_and_convert`.
         if not TORCH_AVAILABLE:
             raise RuntimeError('PyTorch not installed')
 
@@ -155,6 +152,14 @@ class MoleculeDataset:
 
     # --- internals ---
     def _load_and_convert(self) -> dict:
+        if not DEEPCHEM_AVAILABLE:
+            raise RuntimeError(
+                f'No cached {self.name} split (v{CACHE_VERSION}) and DeepChem '
+                'could not be imported to build one. Install/update it with '
+                '`python -m pip install --upgrade --pre deepchem`. '
+                f'Original error: {DEEPCHEM_IMPORT_ERROR}'
+            ) from DEEPCHEM_IMPORT_ERROR
+
         import deepchem as dc
 
         loader_fn = getattr(dc.molnet, self.config['loader'])

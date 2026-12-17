@@ -153,11 +153,12 @@ Same descriptors, same splits, same seeds, applied to every architecture.
 **Conclusions.**
 
 - **Representation beat architecture by about five to one.** The smallest
-  descriptor gain (0.259) is roughly four times the largest gap between any two
-  architectures on the graph-only rows (0.066, GCN to GAT).
-- **The ranking is unchanged.** GCN leads with descriptors as GAT led without,
-  and the proposed model is last in both halves. Adding features did not make it
-  competitive; it lifted everything.
+  descriptor gain (0.259, ours) is roughly four times the largest gap between any
+  two architectures on the graph-only rows (0.066, GAT to GCN).
+- **The ranking reshuffled, and not in our favour.** GCN goes from last without
+  descriptors to first with them, while the proposed model goes from third to
+  last. Adding features did not make it competitive; it lifted everything, and
+  it lifted the simplest model most.
 - **GCN gained the most.** The simplest model had the most to gain from being
   handed information it could not compute, which is consistent with the gain
   coming from the features rather than from any interaction with the
@@ -175,6 +176,31 @@ and the dataset layer normalises them, so a served checkpoint would otherwise
 see a molecular weight of 194 where it was trained on a z-score near zero.
 Checkpoints carry the training-split statistics and the API applies them;
 `test_api_normalises_descriptors_with_checkpoint_statistics` covers it.
+
+---
+
+## Provenance note: ESOL seed 0 was retrained, and reproduced
+
+On 2026-12-15 a 3-epoch smoke run of `train_all.py --model proposed --dataset esol
+--seeds 0` overwrote both the run log and the checkpoint for that cell. The published
+tables, generated earlier the same day, kept the original value (1.111) while the log on
+disk read 1.3448. So for two days the benchmark did not trace to its own logs, and the
+API served a 3-epoch checkpoint for proposed/ESOL.
+
+A first retrain, on PyTorch 2.8.0, gave 1.1541 and moved the cell to 1.103 +/- 0.044.
+That build was wrong: the other 47 runs were logged on 2.15.0, and 2.8.0 had been pinned
+only to dodge an incompatibility with a 2.16.0 nightly, which PyPI's 2.15.0 does not
+have. Retrained again on 2.15.0, the seed came back at **1.1109** against the originally
+published 1.111, reproducing the run to four significant figures. All 48 runs are now on
+one build and the published cell stands at 1.089 +/- 0.020.
+
+Two things this is evidence for, and one it is not. It shows the pipeline is
+seed-deterministic on a fixed build: same seed, same config, same number. It shows the
+generated tables caught a drift that a hand-maintained table would have hidden, since
+the disagreement was only visible by comparing `RESULTS.md` against `runs/`. It is not
+evidence of determinism *across* PyTorch builds, where the same seed moved by 0.043
+(1.1109 to 1.1541), which is twice this cell's seed spread. `aggregate_results.py` now
+flags any cell whose seeds span more than one PyTorch build.
 
 ---
 

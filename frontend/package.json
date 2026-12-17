@@ -10,20 +10,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.2.4",
     "@tailwindcss/vite": "^4.2.4",
     "@types/d3": "^7.4.3",
-    "@types/react-router-dom": "^5.3.3",
     "axios": "^1.15.2",
-    "clsx": "^2.1.1",
-    "d3": "^7.9.0",
+    "d3-array": "^3.2.4",
+    "d3-color": "^3.1.0",
+    "d3-force": "^3.0.0",
+    "d3-interpolate": "^3.0.1",
+    "d3-scale": "^4.0.2",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.11.0",
-    "ogl": "^1.0.11",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-router-dom": "^7.14.2",
-    "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.4"
   },
   "devDependencies": {

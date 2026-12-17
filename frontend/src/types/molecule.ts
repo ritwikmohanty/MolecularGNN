@@ -11,17 +11,20 @@ export interface GraphNode {
  isAromatic: boolean;
  isInRing: boolean;
  formalCharge: number;
+ /** Total hydrogens on the atom (implicit + explicit). Older API builds omit it. */
+ numHs?: number;
  importance: number;
+ /** RDKit 2D depiction coordinates. Absent on older API builds. */
  x?: number;
  y?: number;
- fx?: number | null;
- fy?: number | null;
 }
 
 export interface GraphEdge {
- source: number | GraphNode;
- target: number | GraphNode;
+ source: number;
+ target: number;
  bondType: 'single' | 'double' | 'triple' | 'aromatic';
+ /** Kekule bond order (1-3), for drawing aromatic rings. Display only; absent on older API builds. */
+ order?: number;
  importance: number;
 }
 
@@ -34,7 +37,7 @@ export interface Prediction {
  taskName: string;
  value: number;
  unit?: string;
- confidence?: number;
+ confidence?: number | null;
 }
 
 export interface PredictionResponse {

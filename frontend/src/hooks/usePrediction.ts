@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import axios from 'axios';
 import { predictMolecule } from '../api/client';
 import type { PredictionRequest, PredictionResponse } from '../types/molecule';
@@ -6,37 +6,40 @@ import type { PredictionRequest, PredictionResponse } from '../types/molecule';
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 interface PredictionState {
- status: Status;
- data: PredictionResponse | null;
- error: string | null;
+  status: Status;
+  /** The last successful response; kept while a new request is in flight. */
+  data: PredictionResponse | null;
+  /** The request that produced `data`. */
+  request: PredictionRequest | null;
+  error: string | null;
+}
+
+export function describeApiError(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    if (!err.response) return 'The prediction API is not reachable. Start it on port 8000 and try again.';
+    const detail = (err.response.data as { detail?: unknown } | undefined)?.detail;
+    if (typeof detail === 'string') return detail;
+    return `The API answered with status ${err.response.status}.`;
+  }
+  return err instanceof Error ? err.message : 'The prediction failed for an unknown reason.';
 }
 
 export const usePrediction = () => {
- const [state, setState] = useState<PredictionState>({
- status: 'idle',
- data: null,
- error: null,
- });
- const abortRef = useRef<AbortController | null>(null);
+  const [state, setState] = useState<PredictionState>({ status: 'idle', data: null, request: null, error: null });
+  const latest = useRef(0);
 
- const predict = useCallback(async (req: PredictionRequest) => {
- if (abortRef.current) abortRef.current.abort();
- abortRef.current = new AbortController();
+  const predict = useCallback(async (req: PredictionRequest) => {
+    const ticket = ++latest.current;
+    setState((s) => ({ ...s, status: 'loading', error: null }));
+    try {
+      const data = await predictMolecule(req);
+      if (ticket !== latest.current) return; // a newer request superseded this one
+      setState({ status: 'success', data, request: req, error: null });
+    } catch (err: unknown) {
+      if (ticket !== latest.current) return;
+      setState((s) => ({ ...s, status: 'error', error: describeApiError(err) }));
+    }
+  }, []);
 
- setState({ status: 'loading', data: null, error: null });
-
- try {
- const data = await predictMolecule(req);
- setState({ status: 'success', data, error: null });
- } catch (err: unknown) {
- if (axios.isCancel(err)) return;
- const msg =
- err instanceof Error
- ? err.message
- : 'Prediction failed. Is the backend running?';
- setState({ status: 'error', data: null, error: msg });
- }
- }, []);
-
- return { ...state, predict };
+  return { ...state, predict };
 };
